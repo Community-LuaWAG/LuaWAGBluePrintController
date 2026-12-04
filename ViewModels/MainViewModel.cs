@@ -43,6 +43,11 @@ internal sealed class MainViewModel : ObservableObject
     private long _skippedLines;
     private string _transientStatus = string.Empty;
     private DateTime _transientUntil;
+    private bool _fallbackAttempted;
+    private bool _sawExpectedSession;
+    private bool _isDegraded;
+    private string _degradedNote = string.Empty;
+    private DateTime _nextFallbackScanUtc = DateTime.MinValue;
 
     public MainViewModel(AppSettings settings)
     {
@@ -132,6 +137,11 @@ internal sealed class MainViewModel : ObservableObject
         _lastPerf = null;
         _lastPerfUtc = DateTime.UtcNow;
         _skippedLines = 0;
+        _fallbackAttempted = false;
+        _sawExpectedSession = false;
+        _isDegraded = false;
+        _degradedNote = string.Empty;
+        _nextFallbackScanUtc = DateTime.MinValue;
 
         ErrorTab.CrashNote = string.Empty;
         ErrorTab.Clear();
@@ -162,6 +172,17 @@ internal sealed class MainViewModel : ObservableObject
             {
                 BeginSession(session);
             }
+            else if (_isDegraded && _session is null)
+            {
+                // 降级期间 session.json 恢复了，且指向同一会话：
+                // 采纳它，但不清空已经读到的数据。
+                AdoptSession(session);
+            }
+        }
+        else if (_expectedSession == 0 && CanTryFallback())
+        {
+            // 主路径完全不可用：扫文件取最新的 session。
+            TryFallbackSession("session.json 不可用，按扫描结果筛选");
         }
 
         long expected = _expectedSession;
@@ -177,6 +198,7 @@ internal sealed class MainViewModel : ObservableObject
             {
                 return;
             }
+            _sawExpectedSession = true;
             _lastPerf = sample;
             _lastPerfUtc = DateTime.UtcNow;
             PerformanceTab.Append(sample);
@@ -193,6 +215,7 @@ internal sealed class MainViewModel : ObservableObject
             {
                 return;
             }
+            _sawExpectedSession = true;
             ContainerTab.Update(sample);
         });
 
@@ -207,14 +230,91 @@ internal sealed class MainViewModel : ObservableObject
             {
                 return;
             }
+            _sawExpectedSession = true;
             ErrorTab.Accept(row);
         });
+
+        // session.json 存在，但三条 jsonl 里一条匹配都没有：
+        // 等首读追平后再降级，避免把“还没读完”误判成“没有匹配”。
+        if (!_sawExpectedSession &&
+            _expectedSession > 0 &&
+            !IsCatchingUp &&
+            CanTryFallback())
+        {
+            TryFallbackSession("session.json 与文件不匹配，按扫描结果筛选");
+        }
 
         PerformanceTab.Refresh();
         NodeTab.RefreshCurrentNode();
         ReloadTab.Poll();
         RefreshTexts();
         NotifyAll();
+    }
+
+    /// <summary>
+    /// 降级扫描有重试间隔：session.json 可能稍后才出现，不能扫一次失败就永久放弃。
+    /// </summary>
+    private bool CanTryFallback()
+    {
+        if (_isDegraded)
+        {
+            return false;
+        }
+
+        return !_fallbackAttempted || DateTime.UtcNow >= _nextFallbackScanUtc;
+    }
+
+    private bool TryFallbackSession(string note)
+    {
+        if (!CanTryFallback())
+        {
+            return false;
+        }
+
+        _fallbackAttempted = true;
+        _nextFallbackScanUtc = DateTime.UtcNow.AddSeconds(2);
+
+        long latest = SessionScanner.FindLatestSession(_debugDirectory);
+        if (latest <= 0 || latest == _expectedSession)
+        {
+            return false;
+        }
+
+        BeginDegradedSession(latest, note);
+        return true;
+    }
+
+    /// <summary>
+    /// 主路径不可用时的乙路径（§5.5.1）：清空视图，改用扫描出的 session，
+    /// 并把三个 tail 归零，从头读这一会话。降级必须可见。
+    /// </summary>
+    private void BeginDegradedSession(long startedAt, string note)
+    {
+        _session = null;
+        _expectedSession = startedAt;
+        _isDegraded = true;
+        _degradedNote = note;
+        _sawExpectedSession = false;
+        _fallbackAttempted = true;
+
+        ErrorTab.Clear();
+        ContainerTab.Clear();
+        PerformanceTab.Clear();
+        _lastPerf = null;
+        _lastPerfUtc = DateTime.UtcNow;
+
+        _perfTail?.Reset();
+        _poolTail?.Reset();
+        _errorTail?.Reset();
+    }
+
+    /// <summary>降级后 session.json 恢复且指向同一会话：采纳它，保留已读数据。</summary>
+    private void AdoptSession(SessionInfo session)
+    {
+        _session = session;
+        _isDegraded = false;
+        _degradedNote = string.Empty;
+        ApplyVersionNote(session);
     }
 
     private void BeginSession(SessionInfo session)
@@ -233,6 +333,10 @@ internal sealed class MainViewModel : ObservableObject
 
         _session = session;
         _expectedSession = session.StartedAt;
+        _isDegraded = false;
+        _degradedNote = string.Empty;
+        _fallbackAttempted = false;
+        _sawExpectedSession = false;
 
         ErrorTab.Clear();
         ContainerTab.Clear();
@@ -240,7 +344,12 @@ internal sealed class MainViewModel : ObservableObject
         _lastPerf = null;
         _lastPerfUtc = DateTime.UtcNow;
 
-        // 版本交叉校验（§3.2.3.2）
+        ApplyVersionNote(session);
+    }
+
+    /// <summary>exe 版本与 session.engine 的交叉校验（§3.2.3.2）。</summary>
+    private void ApplyVersionNote(SessionInfo session)
+    {
         string exeVersion = VersionText;
         if (exeVersion.Length > 0 && exeVersion != "（未知）" &&
             session.Engine.Length > 0 && exeVersion != session.Engine)
@@ -262,6 +371,10 @@ internal sealed class MainViewModel : ObservableObject
             SessionText = $"工程 {session.Project}　引擎 {session.Engine}　"
                           + $"pid {session.Pid}　启动 {started}";
         }
+        else if (_expectedSession > 0)
+        {
+            SessionText = $"（session.json 不可用，已降级读取 {FormatTime(_expectedSession)}）";
+        }
         else
         {
             SessionText = "（session.json 缺失或不可解析）";
@@ -278,7 +391,15 @@ internal sealed class MainViewModel : ObservableObject
 
         SkipText = _skippedLines > 0 ? $"跳过 {_skippedLines} 行" : string.Empty;
         string baseStatus = $"错误 {ErrorTab.Items.Count} 条"
-                            + (_session is null ? "　（等待引擎写出 session.json）" : string.Empty);
+                            + (_session is null && _expectedSession == 0
+                                ? "　（等待引擎写出 session.json）"
+                                : string.Empty);
+
+        // 降级不能静默：状态栏必须留下“为什么不是主路径”。
+        if (_degradedNote.Length > 0)
+        {
+            baseStatus += "　" + _degradedNote;
+        }
 
         // 首读大文件时曲线会边读边刷新；明确告诉用户“还在追历史”，
         // 避免把中间状态误认为实时数据。
