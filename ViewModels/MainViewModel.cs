@@ -170,6 +170,7 @@ internal sealed class MainViewModel : ObservableObject
             }
             _lastPerf = sample;
             _lastPerfUtc = DateTime.UtcNow;
+            PerformanceTab.Append(sample);
         });
 
         _poolTail!.Pump(line =>
@@ -200,7 +201,7 @@ internal sealed class MainViewModel : ObservableObject
             ErrorTab.Accept(row);
         });
 
-        PerformanceTab.Update(_lastPerf);
+        PerformanceTab.Refresh();
         NodeTab.RefreshCurrentNode();
         ReloadTab.Poll();
         RefreshTexts();
