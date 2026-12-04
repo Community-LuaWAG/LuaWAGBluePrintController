@@ -73,11 +73,19 @@ public sealed class PerformanceChart : FrameworkElement
         get => _frame;
         set
         {
-            _frame = value ?? PerfChartFrame.Empty(PerfWindow.DefaultSeconds);
+            PerfChartFrame next = value ?? PerfChartFrame.Empty(PerfWindow.DefaultSeconds);
+            bool windowChanged = next.WindowSeconds != _frame.WindowSeconds;
+            _frame = next;
 
-            // 数据刷新时保留悬停位置，但重新解析最近的原始样本。
-            if (_pointerInside && _nearestSampleProvider is not null)
+            if (windowChanged)
             {
+                // 窗口变了，旧鼠标位置对应的 t 已经没有意义；先收掉 Tooltip，
+                // 下一次 MouseMove 再按新窗口重新定位。
+                ClearHover();
+            }
+            else if (_pointerInside && _nearestSampleProvider is not null)
+            {
+                // 同一窗口内数据刷新：保留悬停位置，只重新解析最近样本。
                 _hoverSample = _nearestSampleProvider(_hoverT);
             }
 
@@ -391,17 +399,27 @@ public sealed class PerformanceChart : FrameworkElement
 
         const double Padding = 6;
         const double LineGap = 2;
-        double boxWidth = Math.Min(plot.Width - 4, contentWidth + Padding * 2);
+
+        // 以控件边界为准，不只信 plot：窗口缩放/DPI 下 plot 可能比可视区域更宽。
+        double maxRight = Math.Min(plot.Right, ActualWidth - 2);
+        double maxBottom = Math.Min(plot.Bottom, ActualHeight - 2);
+        double boxWidth = Math.Min(
+            Math.Max(1, maxRight - plot.Left - 4),
+            contentWidth + Padding * 2);
         double boxHeight = contentHeight + LineGap * (texts.Length - 1) + Padding * 2;
 
-        // 默认放在参考线右侧；右边放不下就翻到左侧，最后再钳进绘图区。
+        // 默认放在参考线右侧；右边放不下就翻到左侧，最后再钳进控件。
         double boxX = anchorX + 10;
-        if (boxX + boxWidth > plot.Right)
+        if (boxX + boxWidth > maxRight)
         {
             boxX = anchorX - boxWidth - 10;
         }
-        boxX = Math.Max(plot.Left + 2, Math.Min(boxX, plot.Right - boxWidth - 2));
+        boxX = Math.Max(plot.Left + 2, Math.Min(boxX, maxRight - boxWidth));
+        boxX = Math.Max(2, boxX);
+
+        // 正常高度下固定在绘图区上方；窗口极矮时向上/下钳住，避免读数框出界。
         double boxY = plot.Top + 8;
+        boxY = Math.Max(2, Math.Min(boxY, maxBottom - boxHeight - 2));
 
         dc.DrawRoundedRectangle(
             TooltipBackground,
