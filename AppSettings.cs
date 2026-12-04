@@ -1,0 +1,81 @@
+using System;
+using System.IO;
+using System.Text.Json;
+
+namespace LuaWAGBluePrintController;
+
+/// <summary>
+/// 便携式配置（§3.2.6）：与控制台 exe 同级的 `settings.json`。
+///
+/// 【为什么只存 `engine_path`】§3.2.6（2026-11-14 定）：**用户选的永远是 exe**，
+///   日志目录由它**推导**出来（`<exe 同级>/debug/`），**不单独存**——
+///   存两份会出现"引擎换了、日志目录还是旧的"这种半吊子状态。
+/// 【为什么不放 %APPDATA%】两个引擎 = 两份文件夹 = 零冲突；
+///   而 `%APPDATA%` 会让"这个控制台"和"那个控制台"共享一份状态。
+/// 【不可写时】只提示、**不静默换位置** —— 静默换位置 = 让人找不到自己的状态（§4.1）。
+/// </summary>
+internal sealed class AppSettings
+{
+    /// <summary>上次选中的引擎 exe。空 = 还没选过。</summary>
+    public string EnginePath { get; set; } = string.Empty;
+
+    /// <summary>上次选中的结点检查器 exe；空 = 还没选过。</summary>
+    public string InspectorPath { get; set; } = string.Empty;
+
+    private static string PathOf()
+    {
+        return Path.Combine(AppContext.BaseDirectory, "settings.json");
+    }
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            string path = PathOf();
+            if (!File.Exists(path))
+            {
+                return new AppSettings();
+            }
+            string text = File.ReadAllText(path);
+            using JsonDocument doc = JsonDocument.Parse(text);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                var loaded = new AppSettings();
+                if (doc.RootElement.TryGetProperty("engine_path", out JsonElement engine) &&
+                    engine.ValueKind == JsonValueKind.String)
+                {
+                    loaded.EnginePath = engine.GetString() ?? string.Empty;
+                }
+                if (doc.RootElement.TryGetProperty("inspector_path", out JsonElement inspector) &&
+                    inspector.ValueKind == JsonValueKind.String)
+                {
+                    loaded.InspectorPath = inspector.GetString() ?? string.Empty;
+                }
+                return loaded;
+            }
+        }
+        catch (Exception)
+        {
+            // 读不出来就用默认值 —— 配置坏了不该让程序起不来。
+        }
+        return new AppSettings();
+    }
+
+    /// <summary>保存；失败返回 false（由调用方提示，不静默换位置）。</summary>
+    public bool TrySave()
+    {
+        try
+        {
+            string json = "{\"version\":1,\"engine_path\":"
+                          + JsonSerializer.Serialize(EnginePath)
+                          + ",\"inspector_path\":"
+                          + JsonSerializer.Serialize(InspectorPath) + "}\n";
+            File.WriteAllText(PathOf(), json);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+}

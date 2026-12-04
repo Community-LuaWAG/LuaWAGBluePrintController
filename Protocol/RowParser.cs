@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+
+namespace LuaWAGBluePrintController.Protocol;
+
+/// <summary>
+/// 把一行 JSON **宽松地**解析成显示用的 record（监视器专用，§5.6.1）。
+///
+/// 【它为什么和 <see cref="Schema"/> 是两套】
+///   校验要"恰好这些键、类型严格"；监视只要"能取出我需要的字段"。
+///   把两者合成一套，就会被迫二选一：要么监视太严（一有脏行就报错），
+///   要么校验太松（漏检）。**这是 §5.6 的分工在代码里的体现。**
+/// </summary>
+public static class RowParser
+{
+    public static bool TrySession(string text, out SessionInfo info)
+    {
+        info = null!;
+        if (!TryRoot(text, out JsonDocument doc))
+        {
+            return false;
+        }
+        using (doc)
+        {
+            JsonElement root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return false;
+            }
+            info = new SessionInfo(
+                GetInt32(root, "version"),
+                GetInt32(root, "pid"),
+                GetInt64(root, "started_at"),
+                GetString(root, "project"),
+                GetString(root, "engine"));
+            return info.StartedAt > 0;
+        }
+    }
+
+    public static bool TryPerf(string text, out PerfSample sample)
+    {
+        sample = null!;
+        if (!TryRoot(text, out JsonDocument doc))
+        {
+            return false;
+        }
+        using (doc)
+        {
+            JsonElement root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return false;
+            }
+            sample = new PerfSample(
+                GetInt32(root, "version"),
+                GetInt64(root, "session"),
+                GetInt64(root, "t"),
+                GetInt64(root, "frame"),
+                GetDouble(root, "target_fps"),
+                GetInt32(root, "containers"),
+                GetInt32(root, "draw_calls"),
+                GetDouble(root, "frame_ms"));
+            return sample.Session > 0;
+        }
+    }
+
+    public static bool TryPool(string text, out PoolSample sample)
+    {
+        sample = null!;
+        if (!TryRoot(text, out JsonDocument doc))
+        {
+            return false;
+        }
+        using (doc)
+        {
+            JsonElement root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return false;
+            }
+
+            long session = GetInt64(root, "session");
+            if (session <= 0)
+            {
+                return false;
+            }
+
+            var pools = new List<PoolSnapshot>();
+            if (root.TryGetProperty("pools", out JsonElement array) &&
+                array.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement item in array.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+                    pools.Add(new PoolSnapshot(
+                        GetString(item, "name"),
+                        GetInt32(item, "capacity"),
+                        GetInt32(item, "active")));
+                }
+            }
+
+            sample = new PoolSample(session, GetInt64(root, "t"), GetInt64(root, "frame"), pools);
+            return true;
+        }
+    }
+
+    public static bool TryError(string text, out ErrorRow row)
+    {
+        row = null!;
+        if (!TryRoot(text, out JsonDocument doc))
+        {
+            return false;
+        }
+        using (doc)
+        {
+            JsonElement root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return false;
+            }
+            long session = GetInt64(root, "session");
+            if (session <= 0)
+            {
+                return false;
+            }
+
+            string? file = null;
+            if (root.TryGetProperty("file", out JsonElement f) &&
+                f.ValueKind == JsonValueKind.String)
+            {
+                file = f.GetString();
+            }
+
+            int? line = null;
+            if (root.TryGetProperty("line", out JsonElement l) &&
+                l.ValueKind == JsonValueKind.Number && l.TryGetInt32(out int n))
+            {
+                line = n;
+            }
+
+            row = new ErrorRow(
+                session,
+                GetString(root, "level"),
+                GetString(root, "cls"),
+                GetString(root, "where"),
+                GetString(root, "got"),
+                GetString(root, "want"),
+                file,
+                line,
+                GetString(root, "sentence"),
+                GetInt64(root, "t"),
+                GetInt64(root, "frame"));
+            return true;
+        }
+    }
+
+    private static bool TryRoot(string text, out JsonDocument doc)
+    {
+        try
+        {
+            doc = JsonDocument.Parse(text);
+            return true;
+        }
+        catch (JsonException)
+        {
+            doc = null!;
+            return false;
+        }
+    }
+
+    private static string GetString(JsonElement root, string name) =>
+        root.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.String
+            ? v.GetString() ?? string.Empty
+            : string.Empty;
+
+    private static int GetInt32(JsonElement root, string name) =>
+        root.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.Number &&
+        v.TryGetInt32(out int n)
+            ? n
+            : 0;
+
+    private static long GetInt64(JsonElement root, string name) =>
+        root.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.Number &&
+        v.TryGetInt64(out long n)
+            ? n
+            : 0;
+
+    private static double GetDouble(JsonElement root, string name) =>
+        root.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.Number &&
+        v.TryGetDouble(out double d)
+            ? d
+            : 0.0;
+}

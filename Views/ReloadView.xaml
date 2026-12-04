@@ -1,0 +1,72 @@
+<UserControl x:Class="LuaWAGBluePrintController.Views.ReloadView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="热重载（开发）"
+                   FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
+
+        <Border Grid.Row="1" BorderBrush="#D9822B" BorderThickness="1"
+                Background="#FFF8F0" Padding="10" Margin="0,0,0,12">
+            <TextBlock TextWrapping="Wrap" Foreground="#8A4B00">
+                此页会改变运行时状态，不属于只读诊断。按钮只负责写入
+                <Run FontFamily="Consolas">reload scripts</Run>；
+                重载、预检、提交、暂停恢复全部由引擎执行。
+                <LineBreak/>
+                引擎必须以
+                <Run FontFamily="Consolas">--control=&lt;引擎 debug 目录&gt;</Run>
+                启动，并先启动引擎、再点击重载。
+            </TextBlock>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Content="重载脚本" Padding="14,4" Margin="0,0,8,0"
+                    Command="{Binding ReloadCommand}"/>
+            <Button Content="重启引擎" Padding="14,4"
+                    IsEnabled="{Binding CanRestart}"/>
+            <TextBlock Text="阶段：" VerticalAlignment="Center" Margin="20,0,4,0"/>
+            <TextBlock Text="{Binding PhaseText}" VerticalAlignment="Center"
+                       FontFamily="Consolas"/>
+        </StackPanel>
+
+        <Grid Grid.Row="3" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="命令目录："
+                       VerticalAlignment="Center" Foreground="#666"/>
+            <TextBox Grid.Column="1" Text="{Binding ControlDirectoryText, Mode=OneWay}"
+                     IsReadOnly="True" FontFamily="Consolas"
+                     VerticalAlignment="Center"/>
+        </Grid>
+
+        <Border Grid.Row="4" BorderBrush="#DDD" BorderThickness="1"
+                Background="#FAFAFA" Padding="12">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="{Binding StatusText}" Foreground="#555"
+                               TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <TextBlock Text="{Binding MessageText}" Foreground="#333"
+                               TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <TextBlock Text="预检错误：" Foreground="#777" FontSize="12"/>
+                    <TextBlock Text="{Binding ErrorsText}" FontFamily="Consolas"
+                               Foreground="#A33" TextWrapping="Wrap"
+                               Margin="0,4,0,10"/>
+                    <TextBlock Text="状态：idle → preflight → rejected / ready → committing → committed / runtime_failed"
+                               FontFamily="Consolas" Foreground="#999"
+                               TextWrapping="Wrap"/>
+                    <TextBlock Text="reload_status.json 由引擎写；控制台只读。"
+                               Foreground="#999" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

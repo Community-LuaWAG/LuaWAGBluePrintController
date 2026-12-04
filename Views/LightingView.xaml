@@ -1,0 +1,58 @@
+<UserControl x:Class="LuaWAGBluePrintController.Views.LightingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="光照（UI 框架；数据层待接入）"
+                   FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
+
+        <Border Grid.Row="1" BorderBrush="#DDD" BorderThickness="1"
+                Background="#FAFAFA" Padding="12" Margin="0,0,0,12">
+            <TextBlock Text="{Binding StatusText}" Foreground="#777" TextWrapping="Wrap"/>
+        </Border>
+
+        <UniformGrid Grid.Row="2" Columns="3" VerticalAlignment="Top">
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+                <StackPanel>
+                    <TextBlock Text="灯光数" Foreground="#999"/>
+                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                </StackPanel>
+            </Border>
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+                <StackPanel>
+                    <TextBlock Text="遮挡者" Foreground="#999"/>
+                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                </StackPanel>
+            </Border>
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+                <StackPanel>
+                    <TextBlock Text="带 / 提交" Foreground="#999"/>
+                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                </StackPanel>
+            </Border>
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+                <StackPanel>
+                    <TextBlock Text="曝光" Foreground="#999"/>
+                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                </StackPanel>
+            </Border>
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+                <StackPanel>
+                    <TextBlock Text="填充率" Foreground="#999"/>
+                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                </StackPanel>
+            </Border>
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+                <StackPanel>
+                    <TextBlock Text="预算告警" Foreground="#999"/>
+                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+    </Grid>
+</UserControl>

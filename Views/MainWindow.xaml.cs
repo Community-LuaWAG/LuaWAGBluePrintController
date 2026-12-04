@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+
+using LuaWAGBluePrintController.ViewModels;
+
+using Microsoft.Win32;
+
+namespace LuaWAGBluePrintController.Views;
+
+/// <summary>
+/// 主窗口壳：全局上下文 + 左侧导航 + 内容区 + 状态栏。
+///
+/// 【标签切换不重建】六个 View 在构造时各建一次，保存在字典里；
+///   导航只换 ContentControl.Content，不 new View、不重建 ViewModel。
+/// 【隐藏页继续采样】DispatcherTimer 始终跑；所有子 VM 都收到数据，
+///   只是不在可视化树里的页不渲染。
+/// </summary>
+public partial class MainWindow : Window
+{
+    private readonly MainViewModel _vm = new();
+    private readonly AppSettings _settings = AppSettings.Load();
+    private readonly DispatcherTimer _timer;
+    private readonly Dictionary<string, UserControl> _tabs = new();
+    private bool _viewsReady;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        DataContext = _vm;
+
+        _tabs["Error"] = new ErrorView { DataContext = _vm.ErrorTab };
+        _tabs["Validation"] = new ValidationView { DataContext = _vm.ValidationTab };
+        _tabs["Container"] = new ContainerView { DataContext = _vm.ContainerTab };
+        _tabs["Performance"] = new PerformanceView { DataContext = _vm.PerformanceTab };
+        _tabs["Lighting"] = new LightingView { DataContext = _vm.LightingTab };
+        _tabs["Reload"] = new ReloadView { DataContext = _vm.ReloadTab };
+        var nodeView = new NodeView { DataContext = _vm.NodeTab };
+        nodeView.InspectorPicked += path =>
+        {
+            _settings.InspectorPath = path;
+            _settings.TrySave();
+        };
+        _tabs["Node"] = nodeView;
+        _viewsReady = true;
+
+        TabContent.Content = _tabs["Error"];
+        NavError.IsChecked = true;
+
+        _timer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(MainViewModel.PollIntervalMs),
+        };
+        _timer.Tick += (_, _) => Poll();
+
+        if (!string.IsNullOrWhiteSpace(_settings.InspectorPath))
+        {
+            _vm.NodeTab.SetInspector(_settings.InspectorPath);
+        }
+
+        if (!string.IsNullOrWhiteSpace(_settings.EnginePath) &&
+            System.IO.File.Exists(_settings.EnginePath))
+        {
+            Attach(_settings.EnginePath);
+        }
+        else if (!string.IsNullOrWhiteSpace(_settings.EnginePath))
+        {
+            // §3.2.5：路径失效 ⇒ 提示 + 保留原值，不静默清空
+            EngineBox.Text = _settings.EnginePath;
+            _vm.SetStatus("引擎位置已失效，请重新选择。");
+        }
+    }
+
+    private void OnNavChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_viewsReady || sender is not RadioButton { Tag: string key })
+        {
+            return;
+        }
+        if (_tabs.TryGetValue(key, out UserControl? view))
+        {
+            TabContent.Content = view;
+        }
+    }
+
+    private void OnPickExe(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择 LuaWAG 引擎",
+            Filter = "LuaWAG.exe|LuaWAG.exe|可执行文件|*.exe",
+            CheckFileExists = true,
+        };
+        if (!string.IsNullOrWhiteSpace(_settings.EnginePath))
+        {
+            string? dir = System.IO.Path.GetDirectoryName(_settings.EnginePath);
+            if (!string.IsNullOrEmpty(dir) && System.IO.Directory.Exists(dir))
+            {
+                dialog.InitialDirectory = dir;
+            }
+        }
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        _settings.EnginePath = dialog.FileName;
+        if (!_settings.TrySave())
+        {
+            // §3.2.6：不静默换位置
+            _vm.SetStatus("（设置保存失败：控制台目录不可写。本次仍然可用。）");
+        }
+        Attach(dialog.FileName);
+    }
+
+    /// <summary>挂接一个引擎 exe：只从这里来（§3.2.1：不收目录）。</summary>
+    private void Attach(string enginePath)
+    {
+        EngineBox.Text = enginePath;
+        _vm.Attach(enginePath);
+        _timer.Start();
+    }
+
+    private void Poll()
+    {
+        try
+        {
+            _vm.Poll();
+        }
+        catch (Exception)
+        {
+            // 原型机不因为一次读失败就退出；下一次轮询会再试。
+        }
+    }
+}

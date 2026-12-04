@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- =====================================================================
+       蓝图控制台（原型机）
+
+       【一个程序、一份产物】《蓝图控制台设计文档 V3》§3.3：
+         "临时壳"指 **Views/ 这段代码会被重写**，不是"要另做一个 exe"。
+         ⇒ 只有一个项目；分层靠**文件夹**，判据是：
+             Protocol/ 与 Cli/ 里不得出现 `using System.Windows.*`
+
+       【为什么没有 App.xaml】
+         默认的 `App.xaml`（ApplicationDefinition）会**自动生成一个 Main**，
+         而我们需要自己的 Main 来分流命令行校验模式（§3.3.3）。
+         手写 Main + 不用 ApplicationDefinition ⇒ 不用改 Build Action，也不会撞两个入口点。
+         窗口直接 `app.Run(new MainWindow())`。
+
+       【只用 CLI】不依赖 Visual Studio：`dotnet build` / `dotnet run` / `dotnet publish`。
+       ===================================================================== -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- WPF 必须带 -windows；否则 UseWPF 会直接报错 -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+
+    <RootNamespace>LuaWAGBluePrintController</RootNamespace>
+    <AssemblyName>LuaWAGBluePrintController</AssemblyName>
+
+    <!-- 版本号唯一来源在引擎侧（CMake）；控制台自己的版本只用于回显。 -->
+    <Version>0.1.0</Version>
+    <Product>LuaWAG BluePrint Controller</Product>
+  </PropertyGroup>
+
+</Project>

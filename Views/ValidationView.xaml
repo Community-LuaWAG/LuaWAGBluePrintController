@@ -1,0 +1,19 @@
+<UserControl x:Class="LuaWAGBluePrintController.Views.ValidationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="运行完整校验" Padding="12,3"
+                        Command="{Binding RunCommand}"/>
+                <TextBlock Text="{Binding Summary}" Margin="12,0,0,0"
+                           VerticalAlignment="Center" FontWeight="Bold" TextWrapping="Wrap"/>
+            </StackPanel>
+            <TextBlock Text="一次、整文件、严格；与实时错误是两条数据源。"
+                       Foreground="#777" Margin="0,6,0,0"/>
+        </StackPanel>
+
+        <ListBox ItemsSource="{Binding Issues}" FontFamily="Consolas"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+    </DockPanel>
+</UserControl>
