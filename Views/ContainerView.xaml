@@ -36,6 +36,13 @@
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
             <CheckBox Content="隐藏空池" VerticalAlignment="Center"
                       IsChecked="{Binding HideEmpty}"/>
+            <TextBlock Text="排序：" VerticalAlignment="Center" Margin="12,0,0,0"/>
+            <ComboBox Width="110" VerticalAlignment="Center"
+                      SelectedIndex="{Binding SortMode, Mode=TwoWay}">
+                <ComboBoxItem Content="引擎顺序"/>
+                <ComboBoxItem Content="按池名"/>
+                <ComboBoxItem Content="按占槽率"/>
+            </ComboBox>
         </StackPanel>
 
         <Grid Grid.Row="3">

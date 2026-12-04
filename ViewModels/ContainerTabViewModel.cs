@@ -30,6 +30,7 @@ public sealed class ContainerTabViewModel : ObservableObject
     private DateTime _lastUpdateUtc;
     private string _searchText = string.Empty;
     private bool _hideEmpty;
+    private int _sortMode;
     private string _statusText = "等待池数据…";
 
     private string _poolCountText = "池 0 个";
@@ -68,6 +69,19 @@ public sealed class ContainerTabViewModel : ObservableObject
             if (Set(ref _hideEmpty, value))
             {
                 Filtered.Refresh();
+            }
+        }
+    }
+
+    /// <summary>0=引擎顺序，1=池名，2=占槽率降序。默认 0 保持稳定。</summary>
+    public int SortMode
+    {
+        get => _sortMode;
+        set
+        {
+            if (Set(ref _sortMode, value))
+            {
+                ApplySort();
             }
         }
     }
@@ -193,6 +207,23 @@ public sealed class ContainerTabViewModel : ObservableObject
         LastUpdateText = _hasData
             ? $"最后更新：{_lastUpdateUtc.ToLocalTime():HH:mm:ss}"
             : "最后更新：—";
+    }
+
+    private void ApplySort()
+    {
+        Filtered.SortDescriptions.Clear();
+        if (_sortMode == 1)
+        {
+            Filtered.SortDescriptions.Add(
+                new SortDescription(nameof(PoolRowViewModel.Name), ListSortDirection.Ascending));
+        }
+        else if (_sortMode == 2)
+        {
+            Filtered.SortDescriptions.Add(
+                new SortDescription(nameof(PoolRowViewModel.Usage), ListSortDirection.Descending));
+        }
+
+        Filtered.Refresh();
     }
 
     private bool FilterPool(object item)
