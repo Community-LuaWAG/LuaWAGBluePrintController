@@ -34,4 +34,10 @@
     <Product>LuaWAG BluePrint Controller</Product>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- 测试工程只由 tests/ 下的测试项目编译，不进入应用本体。 -->
+    <Compile Remove="tests\**\*.cs" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+
 </Project>
