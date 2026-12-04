@@ -35,11 +35,21 @@ internal sealed class MainViewModel : ObservableObject
     private LiveTail? _poolTail;
     private LiveTail? _errorTail;
 
+    private readonly AppSettings _settings;
     private SessionInfo? _session;
     private long _expectedSession;
     private PerfSample? _lastPerf;
     private DateTime _lastPerfUtc = DateTime.UtcNow;
     private long _skippedLines;
+    private string _transientStatus = string.Empty;
+    private DateTime _transientUntil;
+
+    public MainViewModel(AppSettings settings)
+    {
+        _settings = settings;
+        SettingsTab = new SettingsTabViewModel(settings.PerfWindowSeconds, TrySavePerfWindow);
+        PerformanceTab.SetWindowSeconds(settings.PerfWindowSeconds);
+    }
 
     public ErrorTabViewModel ErrorTab { get; } = new();
     public ValidationTabViewModel ValidationTab { get; } = new();
@@ -48,6 +58,7 @@ internal sealed class MainViewModel : ObservableObject
     public LightingTabViewModel LightingTab { get; } = new();
     public ReloadTabViewModel ReloadTab { get; } = new();
     public NodeTabViewModel NodeTab { get; } = new();
+    public SettingsTabViewModel SettingsTab { get; }
 
     public string EnginePath { get; private set; } = string.Empty;
     public string DebugDirectory => _debugDirectory;
@@ -74,11 +85,28 @@ internal sealed class MainViewModel : ObservableObject
     //  挂接 / 轮询
     // =========================================================================
 
-    /// <summary>给壳层一个显式提示入口（选路径失败、设置保存失败等）。</summary>
+    /// <summary>给壳层一个显式提示入口（选路径失败、设置保存成功等）。</summary>
     public void SetStatus(string text)
     {
+        _transientStatus = text;
+        _transientUntil = DateTime.UtcNow.AddSeconds(4);
         StatusText = text;
         OnPropertyChanged(nameof(StatusText));
+    }
+
+    /// <summary>
+    /// 设置页保存回调：只有写盘成功才应用新窗口（§13.7.2）。
+    /// </summary>
+    private bool TrySavePerfWindow(int seconds)
+    {
+        if (!_settings.TrySavePerfWindow(seconds))
+        {
+            return false;
+        }
+
+        PerformanceTab.SetWindowSeconds(seconds);
+        SetStatus("设置已保存");
+        return true;
     }
 
     public void Attach(string enginePath)
@@ -239,8 +267,9 @@ internal sealed class MainViewModel : ObservableObject
         RefreshLiveness();
 
         SkipText = _skippedLines > 0 ? $"跳过 {_skippedLines} 行" : string.Empty;
-        StatusText = $"错误 {ErrorTab.Items.Count} 条"
-                     + (_session is null ? "　（等待引擎写出 session.json）" : string.Empty);
+        string baseStatus = $"错误 {ErrorTab.Items.Count} 条"
+                            + (_session is null ? "　（等待引擎写出 session.json）" : string.Empty);
+        StatusText = DateTime.UtcNow < _transientUntil ? _transientStatus : baseStatus;
     }
 
     private void RefreshLiveness()

@@ -17,6 +17,7 @@ public sealed class PerformanceTabViewModel : ObservableObject
     private string _drawCallsText = "—";
     private string _targetFpsText = "—";
     private string _statusText = "（无 perf 数据）";
+    private int _windowSeconds = PerfWindow.DefaultSeconds;
 
     public string FrameMsText { get => _frameMsText; private set => Set(ref _frameMsText, value); }
     public string ContainersText { get => _containersText; private set => Set(ref _containersText, value); }
@@ -44,4 +45,10 @@ public sealed class PerformanceTabViewModel : ObservableObject
     }
 
     public void Clear() => Update(null);
+
+    /// <summary>由 MainViewModel 在设置保存成功后调用；本轮先只保存值，数据层后续接入。</summary>
+    public void SetWindowSeconds(int seconds)
+    {
+        _windowSeconds = PerfWindow.Normalize(seconds);
+    }
 }

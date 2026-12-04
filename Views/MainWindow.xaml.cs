@@ -13,21 +13,24 @@ namespace LuaWAGBluePrintController.Views;
 /// <summary>
 /// 主窗口壳：全局上下文 + 左侧导航 + 内容区 + 状态栏。
 ///
-/// 【标签切换不重建】六个 View 在构造时各建一次，保存在字典里；
+/// 【标签切换不重建】每个 View 在构造时各建一次，保存在字典里；
 ///   导航只换 ContentControl.Content，不 new View、不重建 ViewModel。
 /// 【隐藏页继续采样】DispatcherTimer 始终跑；所有子 VM 都收到数据，
 ///   只是不在可视化树里的页不渲染。
 /// </summary>
 public partial class MainWindow : Window
 {
-    private readonly MainViewModel _vm = new();
-    private readonly AppSettings _settings = AppSettings.Load();
+    private readonly AppSettings _settings;
+    private readonly MainViewModel _vm;
     private readonly DispatcherTimer _timer;
     private readonly Dictionary<string, UserControl> _tabs = new();
     private bool _viewsReady;
 
     public MainWindow()
     {
+        _settings = AppSettings.Load();
+        _vm = new MainViewModel(_settings);
+
         InitializeComponent();
 
         DataContext = _vm;
@@ -45,6 +48,7 @@ public partial class MainWindow : Window
             _settings.TrySave();
         };
         _tabs["Node"] = nodeView;
+        _tabs["Settings"] = new SettingsView { DataContext = _vm.SettingsTab };
         _viewsReady = true;
 
         TabContent.Content = _tabs["Error"];

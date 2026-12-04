@@ -1,6 +1,8 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace LuaWAGBluePrintController;
 
@@ -21,6 +23,9 @@ internal sealed class AppSettings
 
     /// <summary>上次选中的结点检查器 exe；空 = 还没选过。</summary>
     public string InspectorPath { get; set; } = string.Empty;
+
+    /// <summary>性能曲线显示窗口（秒）；缺省/非法值都回退 30（§6.3.3）。</summary>
+    public int PerfWindowSeconds { get; set; } = PerfWindow.DefaultSeconds;
 
     private static string PathOf()
     {
@@ -51,6 +56,12 @@ internal sealed class AppSettings
                 {
                     loaded.InspectorPath = inspector.GetString() ?? string.Empty;
                 }
+                if (doc.RootElement.TryGetProperty("perf_window_seconds", out JsonElement perfWindow) &&
+                    perfWindow.ValueKind == JsonValueKind.Number &&
+                    perfWindow.TryGetInt32(out int seconds))
+                {
+                    loaded.PerfWindowSeconds = PerfWindow.Normalize(seconds);
+                }
                 return loaded;
             }
         }
@@ -69,8 +80,51 @@ internal sealed class AppSettings
             string json = "{\"version\":1,\"engine_path\":"
                           + JsonSerializer.Serialize(EnginePath)
                           + ",\"inspector_path\":"
-                          + JsonSerializer.Serialize(InspectorPath) + "}\n";
+                          + JsonSerializer.Serialize(InspectorPath)
+                          + ",\"perf_window_seconds\":"
+                          + PerfWindowSeconds.ToString(CultureInfo.InvariantCulture)
+                          + "}\n";
             File.WriteAllText(PathOf(), json);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 设置页专用：只改 perf_window_seconds，保留 engine_path / inspector_path。
+    /// 失败时不改内存值；由设置页保留待保存值并提示（§13.7.2 / §13.7.3）。
+    /// </summary>
+    public bool TrySavePerfWindow(int seconds)
+    {
+        if (!PerfWindow.IsValid(seconds))
+        {
+            return false;
+        }
+
+        try
+        {
+            string path = PathOf();
+            JsonObject root;
+            if (File.Exists(path))
+            {
+                if (JsonNode.Parse(File.ReadAllText(path)) is not JsonObject existing)
+                {
+                    return false;
+                }
+                root = existing;
+            }
+            else
+            {
+                root = new JsonObject();
+            }
+
+            root["version"] = 1;
+            root["perf_window_seconds"] = seconds;
+            File.WriteAllText(path, root.ToJsonString() + "\n");
+            PerfWindowSeconds = seconds;
             return true;
         }
         catch (Exception)

@@ -115,32 +115,38 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" BorderBrush="#DDD" BorderThickness="0,0,1,0">
-                <StackPanel>
-                    <TextBlock Text="诊断" Style="{StaticResource SectionLabelStyle}"/>
-                    <RadioButton x:Name="NavError" Style="{StaticResource NavButtonStyle}"
-                                 GroupName="Nav" Content="错误" Tag="Error"
-                                 Checked="OnNavChecked"/>
-                    <RadioButton x:Name="NavValidation" Style="{StaticResource NavButtonStyle}"
-                                 GroupName="Nav" Content="校验" Tag="Validation"
-                                 Checked="OnNavChecked"/>
-                    <RadioButton x:Name="NavContainer" Style="{StaticResource NavButtonStyle}"
-                                 GroupName="Nav" Content="容器" Tag="Container"
-                                 Checked="OnNavChecked"/>
-                    <RadioButton x:Name="NavPerformance" Style="{StaticResource NavButtonStyle}"
-                                 GroupName="Nav" Content="性能" Tag="Performance"
-                                 Checked="OnNavChecked"/>
-                    <RadioButton x:Name="NavLighting" Style="{StaticResource NavButtonStyle}"
-                                 GroupName="Nav" Content="光照" Tag="Lighting"
-                                 Checked="OnNavChecked"/>
+                <DockPanel>
+                    <RadioButton DockPanel.Dock="Bottom" x:Name="NavSettings"
+                                 Style="{StaticResource NavButtonStyle}"
+                                 GroupName="Nav" Content="设置" Tag="Settings"
+                                 Checked="OnNavChecked" Margin="0,8,0,0"/>
+                    <StackPanel>
+                        <TextBlock Text="诊断" Style="{StaticResource SectionLabelStyle}"/>
+                        <RadioButton x:Name="NavError" Style="{StaticResource NavButtonStyle}"
+                                     GroupName="Nav" Content="错误" Tag="Error"
+                                     Checked="OnNavChecked"/>
+                        <RadioButton x:Name="NavValidation" Style="{StaticResource NavButtonStyle}"
+                                     GroupName="Nav" Content="校验" Tag="Validation"
+                                     Checked="OnNavChecked"/>
+                        <RadioButton x:Name="NavContainer" Style="{StaticResource NavButtonStyle}"
+                                     GroupName="Nav" Content="容器" Tag="Container"
+                                     Checked="OnNavChecked"/>
+                        <RadioButton x:Name="NavPerformance" Style="{StaticResource NavButtonStyle}"
+                                     GroupName="Nav" Content="性能" Tag="Performance"
+                                     Checked="OnNavChecked"/>
+                        <RadioButton x:Name="NavLighting" Style="{StaticResource NavButtonStyle}"
+                                     GroupName="Nav" Content="光照" Tag="Lighting"
+                                     Checked="OnNavChecked"/>
 
-                    <TextBlock Text="开发" Style="{StaticResource SectionLabelStyle}"/>
-                    <RadioButton x:Name="NavReload" Style="{StaticResource NavButtonStyle}"
-                                 GroupName="Nav" Content="热重载" Tag="Reload"
-                                 Checked="OnNavChecked"/>
-                    <RadioButton x:Name="NavNode" Style="{StaticResource NavButtonStyle}"
-                                 GroupName="Nav" Content="结点" Tag="Node"
-                                 Checked="OnNavChecked"/>
-                </StackPanel>
+                        <TextBlock Text="开发" Style="{StaticResource SectionLabelStyle}"/>
+                        <RadioButton x:Name="NavReload" Style="{StaticResource NavButtonStyle}"
+                                     GroupName="Nav" Content="热重载" Tag="Reload"
+                                     Checked="OnNavChecked"/>
+                        <RadioButton x:Name="NavNode" Style="{StaticResource NavButtonStyle}"
+                                     GroupName="Nav" Content="结点" Tag="Node"
+                                     Checked="OnNavChecked"/>
+                    </StackPanel>
+                </DockPanel>
             </Border>
 
             <ContentControl Grid.Column="1" x:Name="TabContent"/>
