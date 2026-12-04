@@ -61,6 +61,28 @@ internal sealed class PerfHistory
         return result.ToArray();
     }
 
+    /// <summary>
+    /// 找时间上最近的原始样本；Tooltip 用。
+    /// 队列最多约 7200 条（120 s × 60 Hz），线性扫一遍足够，不做索引。
+    /// </summary>
+    public PerfSample? FindNearest(long t)
+    {
+        PerfSample? best = null;
+        long bestDelta = long.MaxValue;
+
+        foreach (PerfSample sample in _samples)
+        {
+            long delta = Math.Abs(sample.T - t);
+            if (delta < bestDelta)
+            {
+                bestDelta = delta;
+                best = sample;
+            }
+        }
+
+        return best;
+    }
+
     public void Clear()
     {
         _samples.Clear();

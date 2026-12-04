@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
+using LuaWAGBluePrintController.Protocol;
 using LuaWAGBluePrintController.ViewModels;
 
 namespace LuaWAGBluePrintController.Views;
@@ -30,10 +31,20 @@ public sealed class PerformanceChart : FrameworkElement
     private static readonly Pen MajorGridPen = MakePen(Color.FromRgb(0xDD, 0xDD, 0xDD), 1);
     private static readonly Pen AxisPen = MakePen(Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
     private static readonly Pen CurvePen = MakePen(Color.FromRgb(0x3A, 0x7D, 0xB8), 1);
+    private static readonly Pen HoverPen = MakeDashedPen(Color.FromRgb(0x88, 0x88, 0x88), 1);
+    private static readonly Pen TooltipBorderPen = MakePen(Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
+    private static readonly Brush TooltipBackground =
+        MakeBrush(Color.FromArgb(245, 255, 255, 255));
     private static readonly Typeface LabelTypeface = new("Segoe UI");
 
     // 先给一个空帧，保证首帧 OnRender 不会因为 null 走特殊分支。
     private PerfChartFrame _frame = PerfChartFrame.Empty(PerfWindow.DefaultSeconds);
+
+    // Tooltip 不直接读文件：由 PerformanceView 注入“按 t 找最近原始样本”的回调。
+    private Func<long, PerfSample?>? _nearestSampleProvider;
+    private long _hoverT;
+    private PerfSample? _hoverSample;
+    private bool _pointerInside;
 
     public PerformanceChart()
     {
@@ -43,6 +54,19 @@ public sealed class PerformanceChart : FrameworkElement
         MinHeight = 300;
     }
 
+    /// <summary>
+    /// 按时间找最近原始样本；由 PerformanceView 注入，避免图表控件直接依赖 ViewModel。
+    /// </summary>
+    public Func<long, PerfSample?>? NearestSampleProvider
+    {
+        get => _nearestSampleProvider;
+        set
+        {
+            _nearestSampleProvider = value;
+            ClearHover();
+        }
+    }
+
     /// <summary>由 PerformanceView 在 ChartChanged 时设置；数组已由 VM 抽稀。</summary>
     public PerfChartFrame Frame
     {
@@ -50,6 +74,13 @@ public sealed class PerformanceChart : FrameworkElement
         set
         {
             _frame = value ?? PerfChartFrame.Empty(PerfWindow.DefaultSeconds);
+
+            // 数据刷新时保留悬停位置，但重新解析最近的原始样本。
+            if (_pointerInside && _nearestSampleProvider is not null)
+            {
+                _hoverSample = _nearestSampleProvider(_hoverT);
+            }
+
             InvalidateVisual();
         }
     }
@@ -86,6 +117,79 @@ public sealed class PerformanceChart : FrameworkElement
         DrawYAxis(dc, plot, pixelsPerDip);
         DrawXAxis(dc, plot, pixelsPerDip);
         DrawCurve(dc, plot);
+        DrawHover(dc, plot, pixelsPerDip);
+    }
+
+    // 整个控件都参与命中测试；否则白色绘图区可能收不到 MouseMove。
+    protected override HitTestResult? HitTestCore(PointHitTestParameters hitTestParameters)
+    {
+        return new PointHitTestResult(this, hitTestParameters.HitPoint);
+    }
+
+    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        UpdateHover(e.GetPosition(this));
+    }
+
+    /// <summary>
+    /// 供外层 Border 调用：Border 的白色背景保证鼠标一定能命中；
+    /// 不依赖自定义 FrameworkElement 的命中测试。
+    /// </summary>
+    public void UpdateHover(Point pointer)
+    {
+        if (!_frame.HasData || _nearestSampleProvider is null)
+        {
+            return;
+        }
+
+        Rect plot = GetPlotRect(VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        if (!plot.Contains(pointer))
+        {
+            ClearHover();
+            return;
+        }
+
+        long windowMs = Math.Max(1, _frame.WindowSeconds) * 1000L;
+        long startT = _frame.LatestT - windowMs;
+        double ratio = (pointer.X - plot.Left) / plot.Width;
+        _hoverT = startT + (long)(ratio * windowMs);
+
+        PerfSample? sample = _nearestSampleProvider(_hoverT);
+        if (sample is null)
+        {
+            ClearHover();
+            return;
+        }
+
+        bool changed = !_pointerInside || _hoverSample?.T != sample.T;
+        _pointerInside = true;
+        _hoverSample = sample;
+
+        // 只在“最近样本变了”时重绘；鼠标在同一列里移动不重复画整张图。
+        if (changed)
+        {
+            InvalidateVisual();
+        }
+    }
+
+    protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        ClearHover();
+    }
+
+    public void ClearHover()
+    {
+        if (!_pointerInside && _hoverSample is null)
+        {
+            return;
+        }
+
+        _pointerInside = false;
+        _hoverSample = null;
+        _hoverT = 0;
+        InvalidateVisual();
     }
 
     /// <summary>
@@ -230,16 +334,107 @@ public sealed class PerformanceChart : FrameworkElement
         dc.Pop();
     }
 
+    /// <summary>
+    /// 悬停层：一条竖向参考线 + 靠近鼠标的读数框。
+    /// 不把圆点钉在折线上：折线是 min/max 抽稀后的包络，原始样本不一定落在线上。
+    /// </summary>
+    private void DrawHover(DrawingContext dc, Rect plot, double pixelsPerDip)
+    {
+        if (!_pointerInside || _hoverSample is not { } sample || !_frame.HasData)
+        {
+            return;
+        }
+
+        int windowSeconds = Math.Max(1, _frame.WindowSeconds);
+        long windowMs = windowSeconds * 1000L;
+        long startT = _frame.LatestT - windowMs;
+
+        double x = MapX(sample.T, plot, startT, windowMs);
+        if (x < plot.Left || x > plot.Right)
+        {
+            return;
+        }
+
+        dc.DrawLine(HoverPen, new Point(x, plot.Top), new Point(x, plot.Bottom));
+        DrawTooltip(dc, plot, x, sample, pixelsPerDip);
+    }
+
+    private void DrawTooltip(
+        DrawingContext dc,
+        Rect plot,
+        double anchorX,
+        PerfSample sample,
+        double pixelsPerDip)
+    {
+        string time = DateTimeOffset.FromUnixTimeMilliseconds(sample.T)
+            .LocalDateTime
+            .ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture);
+
+        string[] lines =
+        {
+            time,
+            string.Format(CultureInfo.InvariantCulture, "{0:F3} ms", sample.FrameMs),
+            "容器 " + sample.Containers.ToString(CultureInfo.InvariantCulture),
+            "绘制调用 " + sample.DrawCalls.ToString(CultureInfo.InvariantCulture),
+            string.Format(CultureInfo.InvariantCulture, "声明目标 {0:F1} fps", sample.TargetFps),
+        };
+
+        var texts = new FormattedText[lines.Length];
+        double contentWidth = 0;
+        double contentHeight = 0;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            texts[i] = MakeText(lines[i], pixelsPerDip);
+            contentWidth = Math.Max(contentWidth, texts[i].Width);
+            contentHeight += texts[i].Height;
+        }
+
+        const double Padding = 6;
+        const double LineGap = 2;
+        double boxWidth = Math.Min(plot.Width - 4, contentWidth + Padding * 2);
+        double boxHeight = contentHeight + LineGap * (texts.Length - 1) + Padding * 2;
+
+        // 默认放在参考线右侧；右边放不下就翻到左侧，最后再钳进绘图区。
+        double boxX = anchorX + 10;
+        if (boxX + boxWidth > plot.Right)
+        {
+            boxX = anchorX - boxWidth - 10;
+        }
+        boxX = Math.Max(plot.Left + 2, Math.Min(boxX, plot.Right - boxWidth - 2));
+        double boxY = plot.Top + 8;
+
+        dc.DrawRoundedRectangle(
+            TooltipBackground,
+            TooltipBorderPen,
+            new Rect(boxX, boxY, boxWidth, boxHeight),
+            3,
+            3);
+
+        double textY = boxY + Padding;
+        foreach (FormattedText text in texts)
+        {
+            dc.DrawText(text, new Point(boxX + Padding, textY));
+            textY += text.Height + LineGap;
+        }
+    }
+
     /// <summary>时间 t（Unix 毫秒）→ 绘图区 X。窗口右边界 = latestT。</summary>
     private static double MapX(long t, Rect plot, long startT, long windowMs)
     {
         return plot.Left + (t - startT) / (double)windowMs * plot.Width;
     }
 
-    /// <summary>frame_ms → 绘图区 Y；0 在底部，Y 轴向上增长。</summary>
+    /// <summary>
+    /// frame_ms → 绘图区 Y；0 在底部，Y 轴向上增长。
+    /// 曲线上下各留 1 px：0 ms 的线正好压在坐标轴/边框上时会被盖住，
+    /// 这不是数据问题，而是 1 px 线宽与边界重叠的渲染问题。
+    /// 负值在协议里非法（§4.4），这里仍钳到 0，避免画到绘图区外。
+    /// </summary>
     private static double MapY(double frameMs, Rect plot)
     {
-        return plot.Bottom - frameMs / YMaxMs * plot.Height;
+        double clamped = Math.Clamp(frameMs, 0, YMaxMs);
+        double usableHeight = Math.Max(1, plot.Height - 2);
+        return plot.Bottom - 1 - clamped / YMaxMs * usableHeight;
     }
 
     /// <summary>Y 主标签同时显示毫秒与格数，例如 “16.7 ms / 4格”。</summary>
@@ -286,6 +481,16 @@ public sealed class PerformanceChart : FrameworkElement
     private static Pen MakePen(Color color, double thickness)
     {
         var pen = new Pen(MakeBrush(color), thickness);
+        pen.Freeze();
+        return pen;
+    }
+
+    private static Pen MakeDashedPen(Color color, double thickness)
+    {
+        var pen = new Pen(MakeBrush(color), thickness)
+        {
+            DashStyle = new DashStyle(new double[] { 4, 3 }, 0),
+        };
         pen.Freeze();
         return pen;
     }

@@ -44,7 +44,8 @@
                    Margin="0,0,0,8"/>
 
         <Border Grid.Row="3" MinHeight="300" BorderBrush="#DDD" BorderThickness="1"
-                Background="#FFFFFF">
+                Background="#FFFFFF"
+                MouseMove="OnChartMouseMove" MouseLeave="OnChartMouseLeave">
             <local:PerformanceChart x:Name="Chart" />
         </Border>
     </Grid>

@@ -62,6 +62,9 @@ public sealed class PerformanceTabViewModel : ObservableObject
         }
     }
 
+    /// <summary>悬停 Tooltip 查询：按时间找最近原始样本，不读文件。</summary>
+    public PerfSample? FindNearest(long t) => _history.FindNearest(t);
+
     public void SetWindowSeconds(int seconds)
     {
         int normalized = PerfWindow.Normalize(seconds);
