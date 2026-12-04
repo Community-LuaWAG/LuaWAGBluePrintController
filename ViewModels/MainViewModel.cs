@@ -91,7 +91,7 @@ internal sealed class MainViewModel : ObservableObject
     public bool HasLastWords => ErrorTab.HasLastWords;
     public IEnumerable<ErrorRowView> Errors => ErrorTab.Items;
     public int ErrorsVersion => ErrorTab.Version;
-    public IEnumerable<PoolRowView> Pools => ContainerTab.Pools;
+    public IEnumerable<PoolRowViewModel> Pools => ContainerTab.Pools;
     public int PoolsVersion => ContainerTab.Version;
     public IEnumerable<string> Issues => ValidationTab.Issues;
 
@@ -244,6 +244,7 @@ internal sealed class MainViewModel : ObservableObject
             TryFallbackSession("session.json 与文件不匹配，按扫描结果筛选");
         }
 
+        ContainerTab.Refresh(File.Exists(Path.Combine(_debugDirectory, "pool_log.jsonl")));
         PerformanceTab.Refresh();
         NodeTab.RefreshCurrentNode();
         ReloadTab.Poll();

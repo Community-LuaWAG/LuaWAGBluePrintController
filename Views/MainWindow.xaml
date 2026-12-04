@@ -149,7 +149,9 @@
                 </DockPanel>
             </Border>
 
-            <ContentControl Grid.Column="1" x:Name="TabContent"/>
+            <ContentControl Grid.Column="1" x:Name="TabContent"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"/>
         </Grid>
 
         <!-- 全局状态栏 -->

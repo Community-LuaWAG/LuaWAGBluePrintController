@@ -4,50 +4,154 @@
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="当前会话最后一帧 pool_log（按占用率降序）"
-                   Foreground="#777" Margin="0,0,0,8"/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock Text="容器 / 池占用" FontSize="16" FontWeight="Bold"/>
+            <TextBlock Text="pool_log（1 Hz）· 占槽含已标 dead、帧末回收前的槽 · 满 = 下一次分配会 L3"
+                       Foreground="#777" Margin="0,2,0,0"/>
+        </StackPanel>
 
-        <Grid Grid.Row="1">
+        <Border Grid.Row="1" BorderBrush="#DDD" BorderThickness="1"
+                Padding="10,6" Margin="0,0,0,6" MaxWidth="660"
+                HorizontalAlignment="Left">
+            <TextBlock FontSize="14" FontWeight="Bold" TextWrapping="Wrap">
+                <Run Text="{Binding PoolCountText, Mode=OneWay}"/>
+                <Run Text="　·　"/>
+                <Run Text="{Binding TotalsText, Mode=OneWay}"/>
+                <Run Text="　·　"/>
+                <Run Text="{Binding MaxText, Mode=OneWay}"/>
+                <Run Text="　·　"/>
+                <Run Text="{Binding AlertText, Mode=OneWay}"/>
+            </TextBlock>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,6">
+            <TextBlock Text="搜索池名：" VerticalAlignment="Center"/>
+            <TextBox Width="240" Margin="6,0,12,0"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+            <CheckBox Content="隐藏空池" VerticalAlignment="Center"
+                      IsChecked="{Binding HideEmpty}"/>
+        </StackPanel>
+
+        <Grid Grid.Row="3">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <Grid Grid.Row="0" Margin="4,2,4,2">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="300"/>
-                    <ColumnDefinition Width="100"/>
-                    <ColumnDefinition Width="100"/>
-                    <ColumnDefinition Width="100"/>
+                    <ColumnDefinition Width="230"/>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="160"/>
+                    <ColumnDefinition Width="75"/>
+                    <ColumnDefinition Width="50"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="池名" FontWeight="Bold"/>
-                <TextBlock Grid.Column="1" Text="存活" FontWeight="Bold"/>
-                <TextBlock Grid.Column="2" Text="容量" FontWeight="Bold"/>
-                <TextBlock Grid.Column="3" Text="占用" FontWeight="Bold"/>
+                <TextBlock Grid.Column="1" Text="占槽 / 容量" FontWeight="Bold"/>
+                <TextBlock Grid.Column="2" Text="占槽率" FontWeight="Bold"/>
+                <TextBlock Grid.Column="3" Text="观测峰值" FontWeight="Bold"/>
+                <TextBlock Grid.Column="4" Text="状态" FontWeight="Bold"/>
             </Grid>
 
-            <ListView Grid.Row="1" ItemsSource="{Binding Pools}"
-                      FontFamily="Consolas" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+            <ListView Grid.Row="1" ItemsSource="{Binding Filtered}" MaxHeight="300"
+                      FontFamily="Consolas" VerticalContentAlignment="Top"
+                      ScrollViewer.VerticalScrollBarVisibility="Auto"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Margin" Value="0"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate>
-                        <Grid Margin="4,1">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="300"/>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="100"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding Name}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding Active}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Capacity}"/>
-                            <TextBlock Grid.Column="3" Text="{Binding UsageText}"/>
-                        </Grid>
+                        <Border Padding="4,2">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="Transparent"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                            <Setter Property="Background" Value="#FFF8E1"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsFull}" Value="True">
+                                            <Setter Property="Background" Value="#FDECEA"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                            <Setter Property="Opacity" Value="0.55"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="230"/>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="75"/>
+                                    <ColumnDefinition Width="50"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0" Text="{Binding Name}"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding Name}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding ActiveCapacityText}"/>
+
+                                <Grid Grid.Column="2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="100"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ProgressBar Grid.Column="0" Height="8" Margin="0,0,8,0"
+                                                 Minimum="0" Maximum="1"
+                                                 Value="{Binding Usage, Mode=OneWay}"
+                                                 VerticalAlignment="Center">
+                                        <ProgressBar.Style>
+                                            <Style TargetType="ProgressBar">
+                                                <Setter Property="Foreground" Value="#4CAF50"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                        <Setter Property="Foreground" Value="#F0A000"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsFull}" Value="True">
+                                                        <Setter Property="Foreground" Value="#D33A2C"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ProgressBar.Style>
+                                    </ProgressBar>
+                                    <TextBlock Grid.Column="1" Text="{Binding UsageText}"
+                                               VerticalAlignment="Center"/>
+                                </Grid>
+
+                                <TextBlock Grid.Column="3" Text="{Binding PeakText}"/>
+                                <TextBlock Grid.Column="4" Text="{Binding StatusText}"/>
+                            </Grid>
+                        </Border>
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>
         </Grid>
+
+        <Border Grid.Row="4" BorderBrush="#DDD" BorderThickness="0,1,0,0"
+                Padding="0,6,0,0" Margin="0,8,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding StatusText}"
+                           Foreground="#777" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>
+
+
+
