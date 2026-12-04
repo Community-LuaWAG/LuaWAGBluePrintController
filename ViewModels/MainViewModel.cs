@@ -71,6 +71,15 @@ internal sealed class MainViewModel : ObservableObject
     public string SkipText { get; private set; } = string.Empty;
     public string VersionNote { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// 首次从文件头读取时，某个 tail 仍未追平；状态栏据此显示“正在读取历史数据…”。
+    /// 这不是“卡住”，而是 LiveTail 每次最多 2 MB 的追赶过程（V3 §5.5.2）。
+    /// </summary>
+    public bool IsCatchingUp =>
+        _perfTail?.HasBacklog == true ||
+        _poolTail?.HasBacklog == true ||
+        _errorTail?.HasBacklog == true;
+
     // 兼容旧壳的只读转发；新 UI 直接绑定子 VM。
     public string CrashNote => ErrorTab.CrashNote;
     public string LastWordsText => ErrorTab.LastWordsText;
@@ -270,6 +279,14 @@ internal sealed class MainViewModel : ObservableObject
         SkipText = _skippedLines > 0 ? $"跳过 {_skippedLines} 行" : string.Empty;
         string baseStatus = $"错误 {ErrorTab.Items.Count} 条"
                             + (_session is null ? "　（等待引擎写出 session.json）" : string.Empty);
+
+        // 首读大文件时曲线会边读边刷新；明确告诉用户“还在追历史”，
+        // 避免把中间状态误认为实时数据。
+        if (IsCatchingUp)
+        {
+            baseStatus = "正在读取历史数据…　" + baseStatus;
+        }
+
         StatusText = DateTime.UtcNow < _transientUntil ? _transientStatus : baseStatus;
     }
 
