@@ -485,6 +485,28 @@ public static class Checker
         {
             f2.TryGetDouble(out fms);
         }
+        int? lightLights = RowParser.GetOptionalInt32(root, "light_lights");
+        int? lightOccluders = RowParser.GetOptionalInt32(root, "light_occluders");
+        int? lightCommits = RowParser.GetOptionalInt32(root, "light_commits");
+        double? lightFillRatio = RowParser.GetOptionalDouble(root, "light_fill_ratio");
+
+        if (lightLights is < 0)
+        {
+            result.ReportError(file, line, $"light_lights 必须 ≥ 0，实际是 {lightLights}");
+        }
+        if (lightOccluders is < 0)
+        {
+            result.ReportError(file, line, $"light_occluders 必须 ≥ 0，实际是 {lightOccluders}");
+        }
+        if (lightCommits is < 0)
+        {
+            result.ReportError(file, line, $"light_commits 必须 ≥ 0，实际是 {lightCommits}");
+        }
+        if (lightFillRatio is < 0)
+        {
+            result.ReportError(file, line, $"light_fill_ratio 必须 ≥ 0，实际是 {lightFillRatio}");
+        }
+
         result.LastPerf = new PerfSample(
             GetInt32(root, "version"),
             GetInt64(root, "session"),
@@ -493,7 +515,11 @@ public static class Checker
             tfs,
             GetInt32(root, "containers"),
             GetInt32(root, "draw_calls"),
-            fms);
+            fms,
+            lightLights,
+            lightOccluders,
+            lightCommits,
+            lightFillRatio);
     }
 
     private static void CheckPoolRow(CheckResult result, JsonElement root, string file, int line)

@@ -21,7 +21,17 @@ public sealed record PoolSample(long Session, long T, long Frame, List<PoolSnaps
 /// </summary>
 public sealed record PerfSample(
     int Version, long Session, long T, long Frame,
-    double TargetFps, int Containers, int DrawCalls, double FrameMs);
+    double TargetFps, int Containers, int DrawCalls, double FrameMs,
+    int? LightLights = null,
+    int? LightOccluders = null,
+    int? LightCommits = null,
+    double? LightFillRatio = null)
+{
+    /// <summary>这一行是否带光照统计字段（旧引擎可能没有）。</summary>
+    public bool HasLightData =>
+        LightLights is not null && LightOccluders is not null &&
+        LightCommits is not null && LightFillRatio is not null;
+}
 
 /// <summary>`errors.jsonl` 的一帧调用栈（V3 §16/§17）。</summary>
 public sealed record ErrorStackFrame(

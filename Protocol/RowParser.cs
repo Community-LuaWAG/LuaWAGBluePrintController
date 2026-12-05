@@ -60,7 +60,11 @@ public static class RowParser
                 GetDouble(root, "target_fps"),
                 GetInt32(root, "containers"),
                 GetInt32(root, "draw_calls"),
-                GetDouble(root, "frame_ms"));
+                GetDouble(root, "frame_ms"),
+                GetOptionalInt32(root, "light_lights"),
+                GetOptionalInt32(root, "light_occluders"),
+                GetOptionalInt32(root, "light_commits"),
+                GetOptionalDouble(root, "light_fill_ratio"));
             return sample.Session > 0;
         }
     }
@@ -221,6 +225,17 @@ public static class RowParser
             v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n))
         {
             return n;
+        }
+
+        return null;
+    }
+
+    internal static double? GetOptionalDouble(JsonElement root, string name)
+    {
+        if (root.TryGetProperty(name, out JsonElement v) &&
+            v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out double d))
+        {
+            return d;
         }
 
         return null;

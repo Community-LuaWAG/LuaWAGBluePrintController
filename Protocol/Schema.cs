@@ -58,6 +58,11 @@ public static class Schema
         //   不是"对象数"—— 图元数 ≈ 容器数，只有批次数反映合批效率（V3 §4.4.1）。
         new("draw_calls", FieldKind.Int32),
         new("frame_ms", FieldKind.Double),
+        // 光照统计：引擎已写；旧会话可能没有，按可选字段处理。
+        new("light_lights", FieldKind.Int32, Optional: true),
+        new("light_occluders", FieldKind.Int32, Optional: true),
+        new("light_commits", FieldKind.Int32, Optional: true),
+        new("light_fill_ratio", FieldKind.Double, Optional: true),
     };
 
     /// <summary>`pool_log.jsonl` 的每一行（§4.5）。</summary>
