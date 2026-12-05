@@ -149,36 +149,7 @@ public static class RowParser
                 userLine = un;
             }
 
-            var stack = new List<ErrorStackFrame>();
-            if (root.TryGetProperty("stack", out JsonElement stackElement) &&
-                stackElement.ValueKind == JsonValueKind.Array)
-            {
-                foreach (JsonElement frame in stackElement.EnumerateArray())
-                {
-                    if (frame.ValueKind != JsonValueKind.Object)
-                    {
-                        continue;
-                    }
-
-                    int? frameLine = null;
-                    if (frame.TryGetProperty("line", out JsonElement fl) &&
-                        fl.ValueKind == JsonValueKind.Number && fl.TryGetInt32(out int fn))
-                    {
-                        frameLine = fn > 0 ? fn : null;
-                    }
-
-                    bool external = frame.TryGetProperty("external", out JsonElement ex) &&
-                                    ex.ValueKind == JsonValueKind.True;
-
-                    stack.Add(new ErrorStackFrame(
-                        GetString(frame, "file"),
-                        frameLine,
-                        GetString(frame, "func"),
-                        GetString(frame, "what"),
-                        GetString(frame, "layer"),
-                        external));
-                }
-            }
+            List<ErrorStackFrame> stack = ParseStack(root);
 
             row = new ErrorRow(
                 session,
@@ -204,6 +175,55 @@ public static class RowParser
                     st.ValueKind == JsonValueKind.True);
             return true;
         }
+    }
+
+    internal static List<ErrorStackFrame> ParseStack(JsonElement root)
+    {
+        var stack = new List<ErrorStackFrame>();
+        if (!root.TryGetProperty("stack", out JsonElement stackElement) ||
+            stackElement.ValueKind != JsonValueKind.Array)
+        {
+            return stack;
+        }
+
+        foreach (JsonElement frame in stackElement.EnumerateArray())
+        {
+            if (frame.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            int? frameLine = null;
+            if (frame.TryGetProperty("line", out JsonElement fl) &&
+                fl.ValueKind == JsonValueKind.Number && fl.TryGetInt32(out int fn))
+            {
+                frameLine = fn > 0 ? fn : null;
+            }
+
+            bool external = frame.TryGetProperty("external", out JsonElement ex) &&
+                            ex.ValueKind == JsonValueKind.True;
+
+            stack.Add(new ErrorStackFrame(
+                GetString(frame, "file"),
+                frameLine,
+                GetString(frame, "func"),
+                GetString(frame, "what"),
+                GetString(frame, "layer"),
+                external));
+        }
+
+        return stack;
+    }
+
+    internal static int? GetOptionalInt32(JsonElement root, string name)
+    {
+        if (root.TryGetProperty(name, out JsonElement v) &&
+            v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n))
+        {
+            return n;
+        }
+
+        return null;
     }
 
     private static bool TryRoot(string text, out JsonDocument doc)

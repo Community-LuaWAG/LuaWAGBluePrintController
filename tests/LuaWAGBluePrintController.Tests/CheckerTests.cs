@@ -69,6 +69,36 @@ public sealed class CheckerTests
     }
 
     [Fact]
+    public void ErrorRowKeepsStackAndUserFrame()
+    {
+        WithDir(dir =>
+        {
+            WriteSession(dir);
+            WritePerf(dir, frame: 0);
+            File.WriteAllText(Path.Combine(dir, "errors.jsonl"),
+                "{\"version\":1,\"session\":1000,\"t\":1001,\"frame\":0,"
+                + "\"level\":\"warn\",\"cls\":\"script_error\",\"where\":\"\","
+                + "\"got\":\"\",\"want\":\"\",\"file\":\"Luminosa/WagLib/input.lua\","
+                + "\"line\":59,\"code\":\"script.runtime_error\","
+                + "\"hook\":\"on_frame_main\",\"phase\":\"frame\","
+                + "\"source_line\":\"error(...)\","
+                + "\"user_file\":\"Luminosa/Project/main.lua\",\"user_line\":46,"
+                + "\"user_source_line\":\"input.bind(...)\","
+                + "\"stack\":[{\"file\":\"Luminosa/WagLib/input.lua\",\"line\":59,"
+                + "\"func\":\"fail\",\"what\":\"Lua\",\"layer\":\"waglib\"}],"
+                + "\"sentence\":\"bad\"}\n");
+
+            CheckResult result = Checker.Run(dir);
+
+            ErrorRow row = Assert.Single(result.Errors);
+            Assert.Equal("script.runtime_error", row.Code);
+            Assert.Equal(46, row.UserLine);
+            Assert.Single(row.Stack!);
+            Assert.Equal("waglib", row.Stack![0].Layer);
+        });
+    }
+
+    [Fact]
     public void VersionMismatchKeepsLineCount()
     {
         WithDir(dir =>

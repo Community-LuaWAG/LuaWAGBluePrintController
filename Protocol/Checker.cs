@@ -610,7 +610,17 @@ public static class Checker
             ln.TryGetInt32(out int n) ? n : null,
             GetString(root, "sentence"),
             GetInt64(root, "t"),
-            GetInt64(root, "frame")));
+            GetInt64(root, "frame"),
+            GetString(root, "code"),
+            GetString(root, "hook"),
+            GetString(root, "phase"),
+            GetString(root, "source_line"),
+            GetString(root, "user_file"),
+            RowParser.GetOptionalInt32(root, "user_line"),
+            GetString(root, "user_source_line"),
+            RowParser.ParseStack(root),
+            root.TryGetProperty("stack_truncated", out var st) &&
+                st.ValueKind == JsonValueKind.True));
     }
 
     // =========================================================================
