@@ -82,6 +82,7 @@ public partial class PerformanceView : UserControl
     {
         if (_vm != null)
         {
+            Chart.AxisScale = _vm.AxisScale;
             Chart.Frame = _vm.ChartFrame;
         }
     }

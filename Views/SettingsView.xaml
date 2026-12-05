@@ -2,33 +2,13 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-
-        <StackPanel Grid.Row="0">
-            <TextBlock Text="设置" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
-
-            <TextBlock Text="性能" FontSize="14" FontWeight="Bold" Margin="0,0,0,6"/>
-            <TextBlock Text="显示窗口" Foreground="#777" Margin="0,0,0,6"/>
-            <RadioButton GroupName="PerfWindow" Content="15 秒" Margin="4,2"
-                         IsChecked="{Binding Is15, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-            <RadioButton GroupName="PerfWindow" Content="30 秒（默认）" Margin="4,2"
-                         IsChecked="{Binding Is30, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-            <RadioButton GroupName="PerfWindow" Content="60 秒" Margin="4,2"
-                         IsChecked="{Binding Is60, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-            <RadioButton GroupName="PerfWindow" Content="120 秒" Margin="4,2"
-                         IsChecked="{Binding Is120, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-
-            <TextBlock Text="修改会先暂存；点右下角“保存”后才写入并生效。"
-                       Foreground="#777" Margin="0,10,0,0"/>
-            <TextBlock Text="{Binding StatusText}" Foreground="#1565C0"
-                       Margin="0,6,0,0"/>
+        <StackPanel>
+            <TextBlock Text="选项" FontSize="16" FontWeight="Bold"
+                       Margin="0,0,0,12"/>
+            <TextBlock Text="目前没有可配置的全局选项。"
+                       Foreground="#777"/>
+            <TextBlock Text="主题等全局设置将在后续版本加入。"
+                       Foreground="#999" Margin="0,6,0,0"/>
         </StackPanel>
-
-        <Button Grid.Row="1" Content="保存" Width="88" Height="30"
-                HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                Command="{Binding SaveCommand}"/>
     </Grid>
 </UserControl>

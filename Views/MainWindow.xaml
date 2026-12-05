@@ -118,7 +118,7 @@
                 <DockPanel>
                     <RadioButton DockPanel.Dock="Bottom" x:Name="NavSettings"
                                  Style="{StaticResource NavButtonStyle}"
-                                 GroupName="Nav" Content="设置" Tag="Settings"
+                                 GroupName="Nav" Content="选项" Tag="Settings"
                                  Checked="OnNavChecked" Margin="0,8,0,0"/>
                     <StackPanel>
                         <TextBlock Text="诊断" Style="{StaticResource SectionLabelStyle}"/>

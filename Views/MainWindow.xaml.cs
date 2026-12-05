@@ -48,7 +48,7 @@ public partial class MainWindow : Window
             _settings.TrySave();
         };
         _tabs["Node"] = nodeView;
-        _tabs["Settings"] = new SettingsView { DataContext = _vm.SettingsTab };
+        _tabs["Settings"] = new SettingsView();
         _viewsReady = true;
 
         TabContent.Content = _tabs["Error"];

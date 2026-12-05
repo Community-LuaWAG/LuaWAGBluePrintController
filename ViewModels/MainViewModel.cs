@@ -52,8 +52,8 @@ internal sealed class MainViewModel : ObservableObject
     public MainViewModel(AppSettings settings)
     {
         _settings = settings;
-        SettingsTab = new SettingsTabViewModel(settings.PerfWindowSeconds, TrySavePerfWindow);
-        PerformanceTab.SetWindowSeconds(settings.PerfWindowSeconds);
+        PerformanceTab.ConfigureDisplay(
+            settings.PerfWindowSeconds, settings.PerfYAxisMode, TrySavePerformance);
     }
 
     public ErrorTabViewModel ErrorTab { get; } = new();
@@ -63,7 +63,6 @@ internal sealed class MainViewModel : ObservableObject
     public LightingTabViewModel LightingTab { get; } = new();
     public ReloadTabViewModel ReloadTab { get; } = new();
     public NodeTabViewModel NodeTab { get; } = new();
-    public SettingsTabViewModel SettingsTab { get; }
 
     public string EnginePath { get; private set; } = string.Empty;
     public string DebugDirectory => _debugDirectory;
@@ -109,17 +108,16 @@ internal sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 设置页保存回调：只有写盘成功才应用新窗口（§13.7.2）。
+    /// 性能抽屉保存回调：只有写盘成功才应用窗口与纵轴。
     /// </summary>
-    private bool TrySavePerfWindow(int seconds)
+    private bool TrySavePerformance(int seconds, PerfYAxis axis)
     {
-        if (!_settings.TrySavePerfWindow(seconds))
+        if (!_settings.TrySavePerformance(seconds, axis))
         {
             return false;
         }
 
-        PerformanceTab.SetWindowSeconds(seconds);
-        SetStatus("设置已保存");
+        SetStatus("性能设置已保存");
         return true;
     }
 
