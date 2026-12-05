@@ -155,11 +155,102 @@
     </TabItem>
 
     <TabItem Header="逐灯">
-        <TextBlock Text="逐灯表格（P0 施工中）" Margin="16" Foreground="#888"/>
+        <Grid Margin="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="逐灯快照（约 1 Hz，只显示已有字段）"
+                       Foreground="#777" Margin="0,0,0,8"/>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" MinWidth="360"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="1*" MinWidth="240"/>
+                </Grid.ColumnDefinitions>
+
+                <DataGrid Grid.Column="0" ItemsSource="{Binding SnapshotRows}"
+                          SelectedItem="{Binding SelectedLightRow, Mode=TwoWay}"
+                          AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          SelectionMode="Single" SelectionUnit="FullRow">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="#" Binding="{Binding IndexText}" Width="32"/>
+                        <DataGridTextColumn Header="类型" Binding="{Binding Kind}" Width="60"/>
+                        <DataGridTextColumn Header="层" Binding="{Binding Layer}" Width="44"/>
+                        <DataGridTextColumn Header="范围" Binding="{Binding Reach}" Width="66"/>
+                        <DataGridTextColumn Header="位置" Binding="{Binding PositionText}" Width="90"/>
+                        <DataGridTextColumn Header="半径" Binding="{Binding RadiusText}" Width="56"/>
+                        <DataGridTextColumn Header="强度" Binding="{Binding IntensityText}" Width="56"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Border Grid.Column="2" BorderBrush="#DDD" BorderThickness="1"
+                        Background="#FFFFFF" Padding="10">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                            <TextBlock Text="选中灯" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <TextBlock Text="{Binding SelectedLightRow.Kind, StringFormat='类型：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.PositionText, StringFormat='位置：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.RadiusText, StringFormat='半径：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.WidthText, StringFormat='宽度：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.IntensityText, StringFormat='强度：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.Layer, StringFormat='层：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.Reach, StringFormat='范围：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.DepthText, StringFormat='深度：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.ColorText, StringFormat='颜色：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.AngleText, StringFormat='角度：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.SpreadText, StringFormat='锥角：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.SoftnessText, StringFormat='软边：{0}'}"/>
+                            <TextBlock Text="{Binding SelectedLightRow.FalloffText, StringFormat='衰减：{0}'}"/>
+                        </StackPanel>
+                        <local:LightSnapshotView Grid.Row="1" x:Name="PerLightSnapshot"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
     </TabItem>
 
     <TabItem Header="事件">
-        <TextBlock Text="光照事件（P0 施工中）" Margin="16" Foreground="#888"/>
+        <Grid Margin="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="本次会话已完成的超预算区间（由逐帧 perf 推导）"
+                       Foreground="#777" Margin="0,0,0,8"/>
+            <Grid Grid.Row="1">
+                <DataGrid ItemsSource="{Binding Events}" AutoGenerateColumns="False"
+                          IsReadOnly="True" HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="开始时间" Binding="{Binding TimeText}" Width="90"/>
+                        <DataGridTextColumn Header="类型" Binding="{Binding Type}" Width="120"/>
+                        <DataGridTextColumn Header="持续" Binding="{Binding DurationText}" Width="80"/>
+                        <DataGridTextColumn Header="峰值" Binding="{Binding PeakText}" Width="130"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="暂无已完成的超预算区间"
+                           Foreground="#999" HorizontalAlignment="Center"
+                           VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasEvents}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </Grid>
     </TabItem>
     </TabControl>
     </Grid>

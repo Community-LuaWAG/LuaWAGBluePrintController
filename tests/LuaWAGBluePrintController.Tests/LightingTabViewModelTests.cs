@@ -9,8 +9,8 @@ public sealed class LightingTabViewModelTests
 {
     private static PerfSample Sample(
         int lights = 12, int occluders = 8, int commits = 3, double fill = 0.42,
-        double exposure = 1.0, int bands = 2, int lightEntries = 4) =>
-        new(1, 1, 1000, 10, 60.0, 2, 3, 1.5,
+        double exposure = 1.0, int bands = 2, int lightEntries = 4, long t = 1000) =>
+        new(1, 1, t, 10, 60.0, 2, 3, 1.5,
             lights, occluders, commits, fill, exposure, bands,
             Enumerable.Range(0, lightEntries)
                 .Select(i => new LightEntry(
@@ -50,6 +50,8 @@ public sealed class LightingTabViewModelTests
         Assert.False(vm.IsOverBudget);
         Assert.True(vm.ChartFrame.HasData);
         Assert.Equal(1, vm.ChartFrame.SourceCount);
+        Assert.Equal(4, vm.SnapshotRows.Count);
+        Assert.Same(vm.SnapshotRows[0], vm.SelectedLightRow);
     }
 
     [Fact]
@@ -84,6 +86,21 @@ public sealed class LightingTabViewModelTests
         vm.Refresh();
 
         Assert.Equal("64+ 条", vm.LightDataText);
+    }
+
+    [Fact]
+    public void OverBudgetIntervalBecomesOneEvent()
+    {
+        var vm = new LightingTabViewModel();
+        vm.Append(Sample(lights: 300, t: 1000));
+        vm.Append(Sample(lights: 400, t: 1500));
+        vm.Append(Sample(lights: 2, t: 2000));
+        vm.Refresh();
+
+        LightEventViewModel item = Assert.Single(vm.Events);
+        Assert.Equal("光源超预算", item.Type);
+        Assert.Equal("1.0 s", item.DurationText);
+        Assert.Contains("400", item.PeakText);
     }
 
     [Fact]

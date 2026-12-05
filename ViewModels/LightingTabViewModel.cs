@@ -19,11 +19,17 @@ public sealed class LightingTabViewModel : ObservableObject
     private const int HistorySeconds = 120;
 
     private readonly Queue<PerfSample> _history = new();
+    private readonly List<LightEventViewModel> _events = new();
+    private ActiveEvent? _activeLights;
+    private ActiveEvent? _activeCommits;
+    private ActiveEvent? _activeFill;
     private PerfSample? _latest;
     private long _latestT;
     private bool _chartDirty;
     private LightChartFrame _chartFrame = LightChartFrame.Empty();
     private IReadOnlyList<LightEntry> _snapshotLights = Array.Empty<LightEntry>();
+    private IReadOnlyList<LightRowViewModel> _snapshotRows = Array.Empty<LightRowViewModel>();
+    private LightRowViewModel? _selectedLightRow;
     private bool _hasSnapshot;
     private int? _lastLightCount;
     private bool _lastLightsTruncated;
@@ -40,9 +46,19 @@ public sealed class LightingTabViewModel : ObservableObject
 
     public event EventHandler? ChartChanged;
 
+    public IReadOnlyList<LightEventViewModel> Events => _events;
+    public bool HasEvents => _events.Count > 0;
+
     public LightChartFrame ChartFrame => _chartFrame;
     public IReadOnlyList<LightEntry> SnapshotLights => _snapshotLights;
+    public IReadOnlyList<LightRowViewModel> SnapshotRows => _snapshotRows;
     public bool HasSnapshot => _hasSnapshot;
+
+    public LightRowViewModel? SelectedLightRow
+    {
+        get => _selectedLightRow;
+        set => Set(ref _selectedLightRow, value);
+    }
 
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
     public string LightsText { get => _lightsText; private set => Set(ref _lightsText, value); }
@@ -73,12 +89,23 @@ public sealed class LightingTabViewModel : ObservableObject
             _history.Dequeue();
         }
 
+        ProcessEvents(sample);
+
         if (sample.Lights is { } lights)
         {
+            int selectedIndex = _selectedLightRow?.Index ?? -1;
             _snapshotLights = lights;
             _hasSnapshot = true;
             _lastLightCount = lights.Count;
             _lastLightsTruncated = sample.LightsTruncated;
+            _snapshotRows = lights
+                .Select((entry, index) => new LightRowViewModel(entry, index))
+                .ToList();
+            SelectedLightRow = selectedIndex >= 0 && selectedIndex < _snapshotRows.Count
+                ? _snapshotRows[selectedIndex]
+                : _snapshotRows.FirstOrDefault();
+            OnPropertyChanged(nameof(SnapshotRows));
+            OnPropertyChanged(nameof(SelectedLightRow));
         }
 
         _chartDirty = true;
@@ -152,17 +179,81 @@ public sealed class LightingTabViewModel : ObservableObject
     public void Clear()
     {
         _history.Clear();
+        _events.Clear();
+        _activeLights = null;
+        _activeCommits = null;
+        _activeFill = null;
         _latest = null;
         _latestT = 0;
         _snapshotLights = Array.Empty<LightEntry>();
+        _snapshotRows = Array.Empty<LightRowViewModel>();
+        SelectedLightRow = null;
         _hasSnapshot = false;
         _lastLightCount = null;
         _lastLightsTruncated = false;
         _chartDirty = false;
         _chartFrame = LightChartFrame.Empty();
         ClearValues("（无 perf 数据）");
+        OnPropertyChanged(nameof(Events));
+        OnPropertyChanged(nameof(HasEvents));
         ChartChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    private void ProcessEvents(PerfSample sample)
+    {
+        if (!sample.HasLightData)
+        {
+            return;
+        }
+
+        ProcessMetric(ref _activeLights, sample, sample.LightLights!.Value, 256.0,
+            "光源超预算", "盏");
+        ProcessMetric(ref _activeCommits, sample, sample.LightCommits!.Value, 8.0,
+            "合成超预算", "次");
+        ProcessMetric(ref _activeFill, sample, sample.LightFillRatio!.Value, 32.0,
+            "填充超预算", "×");
+    }
+
+    private void ProcessMetric(ref ActiveEvent? active, PerfSample sample,
+                               double value, double limit, string type, string unit)
+    {
+        bool over = value > limit;
+        if (over)
+        {
+            if (active is null)
+            {
+                active = new ActiveEvent(sample.T, value);
+            }
+            else if (value > active.Peak)
+            {
+                active = active with { Peak = value };
+            }
+            return;
+        }
+
+        if (active is null)
+        {
+            return;
+        }
+
+        long durationMs = Math.Max(0, sample.T - active.StartT);
+        _events.Add(new LightEventViewModel(
+            DateTimeOffset.FromUnixTimeMilliseconds(active.StartT).LocalDateTime
+                .ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+            type,
+            (durationMs / 1000.0).ToString("F1", CultureInfo.InvariantCulture) + " s",
+            active.Peak.ToString(unit == "×" ? "F1" : "F0", CultureInfo.InvariantCulture)
+                + " " + unit));
+        if (_events.Count > 100)
+        {
+            _events.RemoveAt(0);
+        }
+        active = null;
+        OnPropertyChanged(nameof(Events));
+        OnPropertyChanged(nameof(HasEvents));
+    }
+
+    private sealed record ActiveEvent(long StartT, double Peak);
 
     private void RebuildChartIfDirty()
     {

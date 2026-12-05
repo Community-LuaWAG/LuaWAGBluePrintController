@@ -18,6 +18,7 @@ public sealed class LightSnapshotView : FrameworkElement
     private static readonly Pen AxisPen = MakePen(Color.FromRgb(0xDD, 0xDD, 0xDD), 1);
     private static readonly Typeface Face = new("Segoe UI");
     private IReadOnlyList<LightEntry> _lights = Array.Empty<LightEntry>();
+    private LightEntry? _selectedLight;
 
     public LightSnapshotView()
     {
@@ -32,6 +33,16 @@ public sealed class LightSnapshotView : FrameworkElement
         set
         {
             _lights = value ?? Array.Empty<LightEntry>();
+            InvalidateVisual();
+        }
+    }
+
+    public LightEntry? SelectedLight
+    {
+        get => _selectedLight;
+        set
+        {
+            _selectedLight = value;
             InvalidateVisual();
         }
     }
@@ -100,6 +111,11 @@ public sealed class LightSnapshotView : FrameworkElement
                 (byte)(light.Color & 0xFF)));
             border.Freeze();
             dc.DrawEllipse(fill, new Pen(border, 1), p, radius, radius);
+            if (ReferenceEquals(light, _selectedLight))
+            {
+                dc.DrawEllipse(null, new Pen(Brushes.DarkOrange, 2.5),
+                    p, radius + 3, radius + 3);
+            }
         }
 
         FormattedText count = Text($"{_lights.Count} 盏", dip, 12);
