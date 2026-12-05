@@ -57,15 +57,12 @@ public partial class LightingView : UserControl
         if (_vm is null)
         {
             LightingChart.Frame = LightChartFrame.Empty();
-            LightSnapshot.Lights = Array.Empty<Protocol.LightEntry>();
             PerLightSnapshot.Lights = Array.Empty<Protocol.LightEntry>();
             return;
         }
 
         LightingChart.Frame = _vm.ChartFrame;
-        LightSnapshot.Lights = _vm.SnapshotLights;
         PerLightSnapshot.Lights = _vm.SnapshotLights;
         PerLightSnapshot.SelectedLight = _vm.SelectedLightRow?.Entry;
-        LightSnapshot.SelectedLight = _vm.SelectedLightRow?.Entry;
     }
 }

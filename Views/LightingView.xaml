@@ -158,16 +158,19 @@
 
             <Border Grid.Column="2" BorderBrush="#DDD" BorderThickness="1"
                     Background="#FFFFFF">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="最近 1 Hz 逐灯快照（自动缩放）"
-                               Foreground="#666" Margin="10,8,10,2"
-                               TextWrapping="Wrap"/>
-                    <local:LightSnapshotView Grid.Row="1" x:Name="LightSnapshot"/>
-                </Grid>
+                <StackPanel Margin="12">
+                    <TextBlock Text="CPU 耗时" Foreground="#666" FontWeight="SemiBold"
+                               Margin="0,0,0,10"/>
+                    <TextBlock Text="光照 CPU" Foreground="#999"/>
+                    <TextBlock Text="{Binding CpuText}" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock Text="遮蔽" Foreground="#999" Margin="0,8,0,0"/>
+                    <TextBlock Text="{Binding MaskText}" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock Text="合成" Foreground="#999" Margin="0,8,0,0"/>
+                    <TextBlock Text="{Binding CompositeText}" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock Text="CPU 提交耗时，不是 GPU 执行时间"
+                               Foreground="#AAA" FontSize="11" TextWrapping="Wrap"
+                               Margin="0,12,0,0"/>
+                </StackPanel>
             </Border>
         </Grid>
     </Grid>

@@ -527,7 +527,10 @@ public static class Checker
             lightBands,
             lights,
             root.TryGetProperty("lights_truncated", out var lt) &&
-                lt.ValueKind == JsonValueKind.True);
+                lt.ValueKind == JsonValueKind.True,
+            RowParser.GetOptionalDouble(root, "light_cpu_ms"),
+            RowParser.GetOptionalDouble(root, "light_mask_ms"),
+            RowParser.GetOptionalDouble(root, "light_composite_ms"));
     }
 
     private static void CheckPoolRow(CheckResult result, JsonElement root, string file, int line)

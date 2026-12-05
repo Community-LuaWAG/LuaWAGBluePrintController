@@ -34,7 +34,10 @@ public sealed record PerfSample(
     double? LightExposure = null,
     int? LightBands = null,
     List<LightEntry>? Lights = null,
-    bool LightsTruncated = false)
+    bool LightsTruncated = false,
+    double? LightCpuMs = null,
+    double? LightMaskMs = null,
+    double? LightCompositeMs = null)
 {
     /// <summary>这一行是否带光照统计字段（旧引擎可能没有）。</summary>
     public bool HasLightData =>

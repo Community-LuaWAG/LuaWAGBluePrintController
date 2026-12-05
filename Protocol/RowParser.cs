@@ -69,7 +69,10 @@ public static class RowParser
                 GetOptionalInt32(root, "light_bands"),
                 ParseLights(root),
                 root.TryGetProperty("lights_truncated", out JsonElement lt) &&
-                    lt.ValueKind == JsonValueKind.True);
+                    lt.ValueKind == JsonValueKind.True,
+                GetOptionalDouble(root, "light_cpu_ms"),
+                GetOptionalDouble(root, "light_mask_ms"),
+                GetOptionalDouble(root, "light_composite_ms"));
             return sample.Session > 0;
         }
     }

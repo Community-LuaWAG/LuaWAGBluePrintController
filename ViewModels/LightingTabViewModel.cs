@@ -43,6 +43,9 @@ public sealed class LightingTabViewModel : ObservableObject
     private string _bandsText = "—";
     private string _lightDataText = "—";
     private string _fillText = "—";
+    private string _cpuText = "—";
+    private string _maskText = "—";
+    private string _compositeText = "—";
     private bool _isOverBudget;
 
     public event EventHandler? ChartChanged;
@@ -70,6 +73,9 @@ public sealed class LightingTabViewModel : ObservableObject
     public string BandsText { get => _bandsText; private set => Set(ref _bandsText, value); }
     public string LightDataText { get => _lightDataText; private set => Set(ref _lightDataText, value); }
     public string FillText { get => _fillText; private set => Set(ref _fillText, value); }
+    public string CpuText { get => _cpuText; private set => Set(ref _cpuText, value); }
+    public string MaskText { get => _maskText; private set => Set(ref _maskText, value); }
+    public string CompositeText { get => _compositeText; private set => Set(ref _compositeText, value); }
     public bool IsOverBudget { get => _isOverBudget; private set => Set(ref _isOverBudget, value); }
 
     /// <summary>MainViewModel 每读到一条当前会话的 perf 就调用；不做 UI 通知。</summary>
@@ -148,6 +154,15 @@ public sealed class LightingTabViewModel : ObservableObject
             ? count.ToString(CultureInfo.InvariantCulture) + (_lastLightsTruncated ? "+ 条" : " 条")
             : "—";
         FillText = fill.ToString("F2", CultureInfo.InvariantCulture) + "×";
+        CpuText = sample.LightCpuMs is { } cpu
+            ? cpu.ToString("F3", CultureInfo.InvariantCulture) + " ms"
+            : "—";
+        MaskText = sample.LightMaskMs is { } mask
+            ? mask.ToString("F3", CultureInfo.InvariantCulture) + " ms"
+            : "—";
+        CompositeText = sample.LightCompositeMs is { } composite
+            ? composite.ToString("F3", CultureInfo.InvariantCulture) + " ms"
+            : "—";
 
         int over = 0;
         if (lights > 256) over++;
@@ -305,6 +320,9 @@ public sealed class LightingTabViewModel : ObservableObject
         BandsText = "—";
         LightDataText = "—";
         FillText = "—";
+        CpuText = "—";
+        MaskText = "—";
+        CompositeText = "—";
         IsOverBudget = false;
     }
 }

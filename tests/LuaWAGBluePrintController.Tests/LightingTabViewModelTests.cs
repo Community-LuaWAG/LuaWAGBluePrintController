@@ -9,14 +9,16 @@ public sealed class LightingTabViewModelTests
 {
     private static PerfSample Sample(
         int lights = 12, int occluders = 8, int commits = 3, double fill = 0.42,
-        double exposure = 1.0, int bands = 2, int lightEntries = 4, long t = 1000) =>
+        double exposure = 1.0, int bands = 2, int lightEntries = 4, long t = 1000,
+        double cpu = 0.42, double mask = 0.03, double composite = 0.02) =>
         new(1, 1, t, 10, 60.0, 2, 3, 1.5,
             lights, occluders, commits, fill, exposure, bands,
             Enumerable.Range(0, lightEntries)
                 .Select(i => new LightEntry(
                     "point", i, 0, 220, 0, 0xFFFFFFFF, 1.2, 0, "below", 0,
                     0, 0, 2, 1))
-                .ToList());
+                .ToList(),
+            false, cpu, mask, composite);
 
     [Fact]
     public void EmptyStateDoesNotFakeZeros()
@@ -46,6 +48,9 @@ public sealed class LightingTabViewModelTests
         Assert.Equal("2", vm.BandsText);
         Assert.Equal("4 条", vm.LightDataText);
         Assert.Equal("0.42×", vm.FillText);
+        Assert.Equal("0.420 ms", vm.CpuText);
+        Assert.Equal("0.030 ms", vm.MaskText);
+        Assert.Equal("0.020 ms", vm.CompositeText);
         Assert.Equal("正常", vm.BudgetText);
         Assert.False(vm.IsOverBudget);
         Assert.True(vm.ChartFrame.HasData);
