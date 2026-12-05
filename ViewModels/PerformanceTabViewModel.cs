@@ -47,9 +47,12 @@ public sealed class PerformanceTabViewModel : ObservableObject
     public int WindowSeconds => _windowSeconds;
     public int ChartColumns => _chartColumns;
     public PerfYAxis AxisScale => _axisScale;
-    public string AxisTitle => _axisScale == PerfYAxis.Sqrt
-        ? "耗时（√ 轴，放大低值）"
-        : "耗时（线性轴）";
+    public string AxisTitle => _axisScale switch
+    {
+        PerfYAxis.Sqrt => "耗时（√ 轴，放大低值）",
+        PerfYAxis.Log => "耗时（对数轴，≤0.01 ms 压平）",
+        _ => "耗时（线性轴）",
+    };
     public RelayCommand OpenSettingsCommand { get; }
     public RelayCommand SaveSettingsCommand { get; }
     public RelayCommand CancelSettingsCommand { get; }
@@ -96,6 +99,12 @@ public sealed class PerformanceTabViewModel : ObservableObject
     {
         get => _pendingAxis == PerfYAxis.Sqrt;
         set { if (value) SelectPendingAxis(PerfYAxis.Sqrt); }
+    }
+
+    public bool IsLog
+    {
+        get => _pendingAxis == PerfYAxis.Log;
+        set { if (value) SelectPendingAxis(PerfYAxis.Log); }
     }
 
     /// <summary>由 MainViewModel 注入保存回调；面板内是唯一 pending。</summary>
@@ -160,6 +169,7 @@ public sealed class PerformanceTabViewModel : ObservableObject
         OnPropertyChanged(nameof(Is120));
         OnPropertyChanged(nameof(IsLinear));
         OnPropertyChanged(nameof(IsSqrt));
+        OnPropertyChanged(nameof(IsLog));
     }
 
     private void OpenSettings()

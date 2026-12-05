@@ -37,6 +37,26 @@ public sealed class PerformanceTabViewModelTests
     }
 
     [Fact]
+    public void DrawerCanSelectLogAxis()
+    {
+        PerfYAxis savedAxis = PerfYAxis.Linear;
+        var vm = new PerformanceTabViewModel();
+        vm.ConfigureDisplay(30, PerfYAxis.Linear, (_, axis) =>
+        {
+            savedAxis = axis;
+            return true;
+        });
+
+        vm.OpenSettingsCommand.Execute(null);
+        vm.IsLog = true;
+        vm.SaveSettingsCommand.Execute(null);
+
+        Assert.Equal(PerfYAxis.Log, savedAxis);
+        Assert.Equal(PerfYAxis.Log, vm.AxisScale);
+        Assert.Contains("对数", vm.AxisTitle);
+    }
+
+    [Fact]
     public void DrawerCancelDiscardsPending()
     {
         var vm = new PerformanceTabViewModel();

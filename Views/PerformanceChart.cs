@@ -25,9 +25,14 @@ public sealed class PerformanceChart : FrameworkElement
     private const double YMaxMs = GridStepMs * GridCount;
     private const double SqrtYMaxMs = 144.0;
     private const double SqrtRootMax = 12.0;
+    private const double LogYMinMs = 0.01;
+    private const double LogYMaxMs = 1000.0;
+    private const double LogDecades = 5.0;
     private const double LabelFontSize = 10.0;
     private static readonly double[] SqrtTicks =
         { 0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144 };
+    private static readonly double[] LogTicks =
+        { 0.01, 0.1, 1, 10, 100, 1000 };
 
     // 画笔和画刷在静态构造时冻结：WPF 可跨线程复用，也避免每帧重新分配。
     private static readonly Brush LabelBrush = MakeBrush(Color.FromRgb(0x44, 0x44, 0x44));
@@ -227,7 +232,18 @@ public sealed class PerformanceChart : FrameworkElement
     private Rect GetPlotRect(double pixelsPerDip)
     {
         double maxLabelWidth = 0;
-        if (_axisScale == PerfYAxis.Sqrt)
+        if (_axisScale == PerfYAxis.Log)
+        {
+            foreach (double ms in LogTicks)
+            {
+                FormattedText text = MakeText(FormatLogLabel(ms), pixelsPerDip);
+                if (text.Width > maxLabelWidth)
+                {
+                    maxLabelWidth = text.Width;
+                }
+            }
+        }
+        else if (_axisScale == PerfYAxis.Sqrt)
         {
             foreach (double ms in SqrtTicks)
             {
@@ -264,7 +280,20 @@ public sealed class PerformanceChart : FrameworkElement
 
     private void DrawYAxis(DrawingContext dc, Rect plot, double pixelsPerDip)
     {
-        if (_axisScale == PerfYAxis.Sqrt)
+        if (_axisScale == PerfYAxis.Log)
+        {
+            // 每个数量级等高；≤0.01 ms 压平到 0.01。
+            foreach (double ms in LogTicks)
+            {
+                double y = MapY(ms, plot, PerfYAxis.Log);
+                dc.DrawLine(MajorGridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+                FormattedText text = MakeText(FormatLogLabel(ms), pixelsPerDip);
+                dc.DrawText(
+                    text,
+                    new Point(plot.Left - 6 - text.Width, y - text.Height / 2));
+            }
+        }
+        else if (_axisScale == PerfYAxis.Sqrt)
         {
             // 平方毫秒刻度：屏幕等距，标签是真实 ms。
             foreach (double ms in SqrtTicks)
@@ -501,6 +530,13 @@ public sealed class PerformanceChart : FrameworkElement
     private static double MapY(double frameMs, Rect plot, PerfYAxis axis)
     {
         double usableHeight = Math.Max(1, plot.Height - 2);
+        if (axis == PerfYAxis.Log)
+        {
+            double clamped = Math.Clamp(frameMs, LogYMinMs, LogYMaxMs);
+            double ratio = (Math.Log10(clamped) - Math.Log10(LogYMinMs)) / LogDecades;
+            return plot.Bottom - 1 - ratio * usableHeight;
+        }
+
         if (axis == PerfYAxis.Sqrt)
         {
             double clamped = Math.Clamp(frameMs, 0, SqrtYMaxMs);
@@ -532,6 +568,20 @@ public sealed class PerformanceChart : FrameworkElement
         return ms == Math.Floor(ms)
             ? string.Format(CultureInfo.InvariantCulture, "{0:F0} ms", ms)
             : string.Format(CultureInfo.InvariantCulture, "{0:F1} ms", ms);
+    }
+
+    /// <summary>对数轴标签：0.01 / 0.1 / 1 / 10 / 100 / 1000。</summary>
+    private static string FormatLogLabel(double ms)
+    {
+        if (ms < 0.1)
+        {
+            return string.Format(CultureInfo.InvariantCulture, "{0:F2} ms", ms);
+        }
+        if (ms < 1)
+        {
+            return string.Format(CultureInfo.InvariantCulture, "{0:F1} ms", ms);
+        }
+        return string.Format(CultureInfo.InvariantCulture, "{0:F0} ms", ms);
     }
 
     private FormattedText MakeText(string text, double pixelsPerDip)

@@ -99,6 +99,8 @@
                                      IsChecked="{Binding IsLinear, Mode=TwoWay}" Margin="2,2"/>
                         <RadioButton Content="根号（0–144 ms，放大低值）" GroupName="PerfDrawerAxis"
                                      IsChecked="{Binding IsSqrt, Mode=TwoWay}" Margin="2,2"/>
+                        <RadioButton Content="对数（0.01–1000 ms，≤0.01 压平）" GroupName="PerfDrawerAxis"
+                                     IsChecked="{Binding IsLog, Mode=TwoWay}" Margin="2,2"/>
 
                         <TextBlock Text="{Binding SettingsErrorText}" Foreground="#C33"
                                    TextWrapping="Wrap" Margin="0,12,0,0"/>

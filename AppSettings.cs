@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -66,10 +66,14 @@ internal sealed class AppSettings
                     loaded.PerfWindowSeconds = PerfWindow.Normalize(seconds);
                 }
                 if (doc.RootElement.TryGetProperty("perf_y_axis", out JsonElement axis) &&
-                    axis.ValueKind == JsonValueKind.String &&
-                    string.Equals(axis.GetString(), "sqrt", StringComparison.OrdinalIgnoreCase))
+                    axis.ValueKind == JsonValueKind.String)
                 {
-                    loaded.PerfYAxisMode = PerfYAxis.Sqrt;
+                    loaded.PerfYAxisMode = axis.GetString()?.ToLowerInvariant() switch
+                    {
+                        "sqrt" => PerfYAxis.Sqrt,
+                        "log" => PerfYAxis.Log,
+                        _ => PerfYAxis.Linear,
+                    };
                 }
                 return loaded;
             }
@@ -93,7 +97,7 @@ internal sealed class AppSettings
                           + ",\"perf_window_seconds\":"
                           + PerfWindowSeconds.ToString(CultureInfo.InvariantCulture)
                           + ",\"perf_y_axis\":"
-                          + JsonSerializer.Serialize(PerfYAxisMode == PerfYAxis.Sqrt ? "sqrt" : "linear")
+                          + JsonSerializer.Serialize(AxisSaveName(PerfYAxisMode))
                           + "}\n";
             File.WriteAllText(PathOf(), json);
             return true;
@@ -103,6 +107,13 @@ internal sealed class AppSettings
             return false;
         }
     }
+
+    private static string AxisSaveName(PerfYAxis axis) => axis switch
+    {
+        PerfYAxis.Sqrt => "sqrt",
+        PerfYAxis.Log => "log",
+        _ => "linear",
+    };
 
     /// <summary>
     /// 性能页抽屉专用：只改性能显示设置，保留 engine_path / inspector_path。
@@ -134,7 +145,7 @@ internal sealed class AppSettings
 
             root["version"] = 1;
             root["perf_window_seconds"] = seconds;
-            root["perf_y_axis"] = axis == PerfYAxis.Sqrt ? "sqrt" : "linear";
+            root["perf_y_axis"] = AxisSaveName(axis);
             File.WriteAllText(path, root.ToJsonString() + "\n");
             PerfWindowSeconds = seconds;
             PerfYAxisMode = axis;
