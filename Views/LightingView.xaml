@@ -5,10 +5,12 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="光照（UI 框架；数据层待接入）"
+        <TextBlock Grid.Row="0" Text="光照"
                    FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
 
         <Border Grid.Row="1" BorderBrush="#DDD" BorderThickness="1"
@@ -16,43 +18,55 @@
             <TextBlock Text="{Binding StatusText}" Foreground="#777" TextWrapping="Wrap"/>
         </Border>
 
-        <UniformGrid Grid.Row="2" Columns="3" VerticalAlignment="Top">
-            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+        <UniformGrid Grid.Row="2" Columns="2">
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="14" Margin="0,0,8,8">
                 <StackPanel>
-                    <TextBlock Text="灯光数" Foreground="#999"/>
-                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                    <TextBlock Text="本帧峰值光源" Foreground="#999"/>
+                    <TextBlock Text="{Binding LightsText}" FontSize="24" FontWeight="SemiBold"/>
+                    <TextBlock Text="预算 256" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
             </Border>
-            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="14" Margin="0,0,0,8">
                 <StackPanel>
-                    <TextBlock Text="遮挡者" Foreground="#999"/>
-                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                    <TextBlock Text="遮挡者（池内存活）" Foreground="#999"/>
+                    <TextBlock Text="{Binding OccludersText}" FontSize="24" FontWeight="SemiBold"/>
+                    <TextBlock Text="当前存活数" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
             </Border>
-            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="14" Margin="0,0,8,8">
                 <StackPanel>
-                    <TextBlock Text="带 / 提交" Foreground="#999"/>
-                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                    <TextBlock Text="本帧合成次数" Foreground="#999"/>
+                    <TextBlock Text="{Binding CommitsText}" FontSize="24" FontWeight="SemiBold"/>
+                    <TextBlock Text="预算 8" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
             </Border>
-            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
+
+            <Border BorderBrush="#EEE" BorderThickness="1" Padding="14" Margin="0,0,0,8">
                 <StackPanel>
-                    <TextBlock Text="曝光" Foreground="#999"/>
-                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
-                </StackPanel>
-            </Border>
-            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
-                <StackPanel>
-                    <TextBlock Text="填充率" Foreground="#999"/>
-                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
-                </StackPanel>
-            </Border>
-            <Border BorderBrush="#EEE" BorderThickness="1" Padding="12" Margin="0,0,8,8">
-                <StackPanel>
-                    <TextBlock Text="预算告警" Foreground="#999"/>
-                    <TextBlock Text="—" FontSize="22" Foreground="#BBB"/>
+                    <TextBlock Text="预算状态" Foreground="#999"/>
+                    <TextBlock Text="{Binding BudgetText}" FontSize="24" FontWeight="SemiBold">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#2E7D32"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOverBudget}" Value="True">
+                                        <Setter Property="Foreground" Value="#C62828"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="光源 / 合成 / 填充" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
             </Border>
         </UniformGrid>
+
+        <TextBlock Grid.Row="3" Text="{Binding FootnoteText}"
+                   Foreground="#888" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+        <TextBlock Grid.Row="4" Text=""
+                   TextWrapping="Wrap"/>
     </Grid>
 </UserControl>

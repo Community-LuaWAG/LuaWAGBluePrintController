@@ -148,6 +148,7 @@ internal sealed class MainViewModel : ObservableObject
         ErrorTab.LoadHistoricalTerminate(Path.Combine(_debugDirectory, "errors.jsonl"));
         ContainerTab.Clear();
         PerformanceTab.Clear();
+        LightingTab.Clear();
         ValidationTab.DebugDirectory = _debugDirectory;
         NodeTab.SetDebugDirectory(_debugDirectory);
         ReloadTab.Attach(_debugDirectory);
@@ -203,6 +204,7 @@ internal sealed class MainViewModel : ObservableObject
             _lastPerf = sample;
             _lastPerfUtc = DateTime.UtcNow;
             PerformanceTab.Append(sample);
+            LightingTab.Append(sample);
         });
 
         _poolTail!.Pump(line =>
@@ -248,6 +250,7 @@ internal sealed class MainViewModel : ObservableObject
         ContainerTab.Refresh(File.Exists(Path.Combine(_debugDirectory, "pool_log.jsonl")));
         ErrorTab.Refresh(File.Exists(Path.Combine(_debugDirectory, "errors.jsonl")));
         PerformanceTab.Refresh();
+        LightingTab.Refresh();
         NodeTab.RefreshCurrentNode();
         ReloadTab.Poll();
         RefreshTexts();
@@ -303,6 +306,7 @@ internal sealed class MainViewModel : ObservableObject
         ErrorTab.Clear();
         ContainerTab.Clear();
         PerformanceTab.Clear();
+        LightingTab.Clear();
         _lastPerf = null;
         _lastPerfUtc = DateTime.UtcNow;
 
@@ -341,6 +345,7 @@ internal sealed class MainViewModel : ObservableObject
         ErrorTab.Clear();
         ContainerTab.Clear();
         PerformanceTab.Clear();
+        LightingTab.Clear();
         _lastPerf = null;
         _lastPerfUtc = DateTime.UtcNow;
 
