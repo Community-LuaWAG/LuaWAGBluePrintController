@@ -1,6 +1,9 @@
 <UserControl x:Class="LuaWAGBluePrintController.Views.ReloadView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -30,7 +33,8 @@
             <Button Content="重载脚本" Padding="14,4" Margin="0,0,8,0"
                     Command="{Binding ReloadCommand}"/>
             <Button Content="重启引擎" Padding="14,4"
-                    IsEnabled="{Binding CanRestart}"/>
+                    IsEnabled="{Binding CanRestart}"
+                    ToolTip="重启进程归引擎侧；控制台不执行 Process.Kill / Process.Start。引擎提供 restart 命令后再接入。"/>
             <TextBlock Text="阶段：" VerticalAlignment="Center" Margin="20,0,4,0"/>
             <TextBlock Text="{Binding PhaseText}" VerticalAlignment="Center"
                        FontFamily="Consolas"/>
@@ -52,11 +56,21 @@
                 Background="#FAFAFA" Padding="12">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
+                    <TextBlock Text="{Binding ReloadMetaText}" Foreground="#777"
+                               FontFamily="Consolas" TextWrapping="Wrap"
+                               Margin="0,0,0,8"/>
+                    <ProgressBar Height="8" Maximum="100"
+                                 Value="{Binding ProgressPercent, Mode=OneWay}"
+                                 Visibility="{Binding HasProgress, Converter={StaticResource BoolToVis}}"
+                                 Margin="0,0,0,4"/>
+                    <TextBlock Text="{Binding ProgressText}" Foreground="#666"
+                               Margin="0,0,0,8"/>
                     <TextBlock Text="{Binding StatusText}" Foreground="#555"
                                TextWrapping="Wrap" Margin="0,0,0,8"/>
                     <TextBlock Text="{Binding MessageText}" Foreground="#333"
                                TextWrapping="Wrap" Margin="0,0,0,8"/>
-                    <TextBlock Text="预检错误：" Foreground="#777" FontSize="12"/>
+                    <TextBlock Text="{Binding ErrorSummaryText}" Foreground="#777"
+                               FontSize="12"/>
                     <TextBlock Text="{Binding ErrorsText}" FontFamily="Consolas"
                                Foreground="#A33" TextWrapping="Wrap"
                                Margin="0,4,0,10"/>
