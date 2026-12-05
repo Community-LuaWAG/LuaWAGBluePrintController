@@ -32,12 +32,16 @@
     <!-- 版本号唯一来源在引擎侧（CMake）；控制台自己的版本只用于回显。 -->
     <Version>0.1.0</Version>
     <Product>LuaWAG BluePrint Controller</Product>
+
+    <!-- Windows 资源管理器 / 任务栏 / exe 图标。 -->
+    <ApplicationIcon>Assets\BPC.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- 测试工程只由 tests/ 下的测试项目编译，不进入应用本体。 -->
     <Compile Remove="tests\**\*.cs" />
     <None Remove="tests\**" />
+    <Resource Include="Assets\BPC.ico" />
   </ItemGroup>
 
 </Project>

@@ -110,7 +110,9 @@ dotnet test .\tests\LuaWAGBluePrintController.Tests\LuaWAGBluePrintController.Te
 
 ---
 
-## 已知边界
+## 明确不做
+
+以下不是待办列表，而是产品边界：
 
 ```text
 不提供控制台重启引擎
@@ -120,7 +122,10 @@ dotnet test .\tests\LuaWAGBluePrintController.Tests\LuaWAGBluePrintController.Te
 不读 scan.json 的 edges / issues
 不做逐灯 GPU 时间 / 阴影 / 剔除
 不自动监视日志或 scan.json
+不做自动更新
 ```
+
+当前只发行 Windows x64 版本；主题只提供浅色 / 深色两套。
 
 ---
 

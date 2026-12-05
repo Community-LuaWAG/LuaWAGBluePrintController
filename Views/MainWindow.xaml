@@ -5,6 +5,7 @@
         Title="LuaWAGBluePrintController" Height="820" Width="1280"
         MinHeight="680" MinWidth="1100"
         Background="{DynamicResource AppBackgroundBrush}"
+        Icon="pack://application:,,,/Assets/BPC.ico"
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
