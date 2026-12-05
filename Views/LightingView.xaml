@@ -36,7 +36,8 @@
             <Border Grid.Row="0" Grid.Column="0" BorderBrush="#EEE" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="本帧峰值光源" Foreground="#999" TextWrapping="Wrap"/>
+                    <TextBlock Text="本帧峰值光源" Foreground="#999" TextWrapping="Wrap"
+                               ToolTip="本帧最大提交光源数，不是场景灯光总数；预算 256。"/>
                     <TextBlock Text="{Binding LightsText}" FontSize="20" FontWeight="SemiBold"/>
                     <TextBlock Text="预算 256" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
@@ -45,7 +46,8 @@
             <Border Grid.Row="0" Grid.Column="1" BorderBrush="#EEE" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="遮挡者（池内存活）" Foreground="#999" TextWrapping="Wrap"/>
+                    <TextBlock Text="遮挡者（池内存活）" Foreground="#999" TextWrapping="Wrap"
+                               ToolTip="遮挡者池当前存活数，不是本帧遮挡绘制次数。"/>
                     <TextBlock Text="{Binding OccludersText}" FontSize="20" FontWeight="SemiBold"/>
                     <TextBlock Text="当前存活数" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
@@ -54,7 +56,8 @@
             <Border Grid.Row="0" Grid.Column="2" BorderBrush="#EEE" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="本帧合成次数" Foreground="#999" TextWrapping="Wrap"/>
+                    <TextBlock Text="本帧合成次数" Foreground="#999" TextWrapping="Wrap"
+                               ToolTip="本帧 light.commit 次数；预算 8。不是带数或 draw call。"/>
                     <TextBlock Text="{Binding CommitsText}" FontSize="20" FontWeight="SemiBold"/>
                     <TextBlock Text="预算 8" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
@@ -63,7 +66,8 @@
             <Border Grid.Row="0" Grid.Column="3" BorderBrush="#EEE" BorderThickness="1"
                     Padding="10" Margin="0,0,0,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="预算状态" Foreground="#999" TextWrapping="Wrap"/>
+                    <TextBlock Text="预算状态" Foreground="#999" TextWrapping="Wrap"
+                               ToolTip="三项阈值：光源 &gt; 256、合成 &gt; 8、填充 &gt; 32×；显示当前是否超。"/>
                     <TextBlock Text="{Binding BudgetText}" FontSize="20" FontWeight="SemiBold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -83,7 +87,8 @@
             <Border Grid.Row="1" Grid.Column="0" BorderBrush="#EEE" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="曝光" Foreground="#999" TextWrapping="Wrap"/>
+                    <TextBlock Text="曝光" Foreground="#999" TextWrapping="Wrap"
+                               ToolTip="全局曝光值，每帧一个。"/>
                     <TextBlock Text="{Binding ExposureText}" FontSize="20" FontWeight="SemiBold"/>
                     <TextBlock Text="全局曝光" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
@@ -92,7 +97,8 @@
             <Border Grid.Row="1" Grid.Column="1" BorderBrush="#EEE" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="带" Foreground="#999" TextWrapping="Wrap"/>
+                    <TextBlock Text="带" Foreground="#999" TextWrapping="Wrap"
+                               ToolTip="本帧声明的 band 数，不是 commit 次数。"/>
                     <TextBlock Text="{Binding BandsText}" FontSize="20" FontWeight="SemiBold"/>
                     <TextBlock Text="本帧声明" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
@@ -101,7 +107,8 @@
             <Border Grid.Row="1" Grid.Column="2" BorderBrush="#EEE" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="逐灯数据" Foreground="#999" TextWrapping="Wrap"/>
+                    <TextBlock Text="逐灯数据" Foreground="#999" TextWrapping="Wrap"
+                               ToolTip="最近一次约 1 Hz 快照的灯条数；可能截断，不是场景灯光总数。"/>
                     <TextBlock Text="{Binding LightDataText}" FontSize="20" FontWeight="SemiBold"/>
                     <TextBlock Text="最近 1 Hz 快照" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
@@ -110,7 +117,8 @@
             <Border Grid.Row="1" Grid.Column="3" BorderBrush="#EEE" BorderThickness="1"
                     Padding="10" Margin="0,0,0,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="光图填充率" Foreground="#999" TextWrapping="Wrap"/>
+                    <TextBlock Text="光图填充率" Foreground="#999" TextWrapping="Wrap"
+                               ToolTip="所有灯圆面积之和 / 光图像素；0.29× 不是 atlas 占用率；预算 32×。"/>
                     <TextBlock Text="{Binding FillText}" FontSize="20" FontWeight="SemiBold"/>
                     <TextBlock Text="预算 32×" Foreground="#AAA" FontSize="11"/>
                 </StackPanel>
