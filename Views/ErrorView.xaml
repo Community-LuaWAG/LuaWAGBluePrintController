@@ -5,16 +5,21 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
 
-    <Grid Margin="12">
+    <Grid Margin="12" MaxWidth="650" HorizontalAlignment="Left">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="{Binding CrashNote}" Foreground="#B00020"
-                   TextWrapping="Wrap" FontSize="13" Margin="0,0,0,6"/>
+        <Border Grid.Row="0" Visibility="{Binding HasCrashNote, Converter={StaticResource BoolToVis}}"
+                BorderBrush="#B00020" BorderThickness="1" Padding="8,6"
+                Margin="0,0,0,6" Background="#FFF5F5">
+            <TextBlock Text="{Binding CrashNote}" Foreground="#B00020"
+                       TextWrapping="Wrap" FontSize="13"/>
+        </Border>
 
         <Border Grid.Row="1" Visibility="{Binding HasLastWords, Converter={StaticResource BoolToVis}}"
                 BorderBrush="#B00020" BorderThickness="1" Padding="8,6"
@@ -27,34 +32,121 @@
             </StackPanel>
         </Border>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,8">
-            <TextBlock Text="级别" VerticalAlignment="Center" Margin="0,0,6,0"/>
-            <ComboBox Width="96" ItemsSource="{Binding FilterOptions}"
-                      SelectedItem="{Binding LevelFilter, Mode=TwoWay}"/>
-            <TextBlock Text="实时 errors.jsonl（L2 / L3 / L4）"
-                       Foreground="#777" VerticalAlignment="Center" Margin="16,0,0,0"/>
-        </StackPanel>
+        <Grid Grid.Row="2" Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="级别" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox Width="96" ItemsSource="{Binding FilterOptions}"
+                          SelectedItem="{Binding LevelFilter, Mode=TwoWay}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                <TextBlock Text="{Binding SummaryText}" FontWeight="Bold"
+                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding LastEventText}" Foreground="#666" FontSize="11"/>
+            </StackPanel>
+        </Grid>
 
-        <ListBox Grid.Row="3" ItemsSource="{Binding Filtered}"
-                 FontFamily="Consolas" ScrollViewer.HorizontalScrollBarVisibility="Auto">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid Margin="2,1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="52"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="180"/>
-                            <ColumnDefinition Width="220"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{Binding LevelCode}" FontWeight="Bold"/>
-                        <TextBlock Grid.Column="1" Text="{Binding Sentence}" TextWrapping="Wrap"/>
-                        <TextBlock Grid.Column="2" Text="{Binding Where}" Foreground="#666"
-                                   TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Grid.Column="3" Text="{Binding Location}" Foreground="#888"
-                                   TextTrimming="CharacterEllipsis"/>
-                    </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <TextBlock Grid.Row="3" Text="{Binding TrimText}"
+                   Foreground="#B36B00" Margin="0,0,0,4"
+                   Visibility="{Binding HasTrimText, Converter={StaticResource BoolToVis}}"/>
+
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="220"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <ListBox Grid.Row="0" ItemsSource="{Binding Filtered}"
+                         SelectedItem="{Binding Selected, Mode=TwoWay}"
+                         FontFamily="Consolas"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="0"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="2,1">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsL2}" Value="True">
+                                                <Setter Property="Background" Value="#FFF8E1"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsL3}" Value="True">
+                                                <Setter Property="Background" Value="#FDECEA"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsL4}" Value="True">
+                                                <Setter Property="Background" Value="#F8D7DA"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="36"/>
+                                        <ColumnDefinition Width="36"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="75"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding TimeText}" Foreground="#666"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding LevelCode}" FontWeight="Bold"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="#666"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Sentence}" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding Where}" Foreground="#666"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="5" Text="{Binding Location}" Foreground="#888"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <TextBlock Text="{Binding EmptyText}"
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"
+                           Foreground="#777" TextWrapping="Wrap"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Margin="24"/>
+            </Grid>
+
+            <Border Grid.Column="1" BorderBrush="#DDD" BorderThickness="1,0,0,0"
+                    Padding="10,4,0,0" Margin="8,0,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="详情" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <TextBlock Text="{Binding Selected.Sentence}" TextWrapping="Wrap"
+                                   FontWeight="Bold" Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding Selected.LevelCode, StringFormat='级别：{0}'}"/>
+                        <TextBlock Text="{Binding Selected.Cls, StringFormat='class：{0}'}"/>
+                        <TextBlock Text="{Binding Selected.Where, StringFormat='where：{0}'}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Selected.Got, StringFormat='got：{0}'}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Selected.Want, StringFormat='want：{0}'}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Selected.Location, StringFormat='位置：{0}'}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Selected.Frame, StringFormat='frame：{0}'}"/>
+                        <TextBlock Text="{Binding Selected.CountText, StringFormat='次数：{0}'}"/>
+                        <TextBlock Text="{Binding Selected.FirstTimeText, StringFormat='首次：{0}'}"/>
+                        <TextBlock Text="{Binding Selected.LastTimeText, StringFormat='末次：{0}'}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>
