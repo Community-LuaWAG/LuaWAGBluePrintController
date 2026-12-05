@@ -392,6 +392,7 @@ internal sealed class MainViewModel : ObservableObject
                 perf.FrameMs, perf.Containers, perf.DrawCalls, perf.TargetFps)
             : "（无 perf 数据）";
 
+        LightingTab.SetEnginePid(_session?.Pid ?? 0);
         RefreshLiveness();
 
         SkipText = _skippedLines > 0 ? $"跳过 {_skippedLines} 行" : string.Empty;

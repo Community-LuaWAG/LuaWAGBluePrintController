@@ -394,5 +394,18 @@
         </Grid>
     </TabItem>
     </TabControl>
+
+    <Border HorizontalAlignment="Right" VerticalAlignment="Top"
+            Panel.ZIndex="10" IsHitTestVisible="False"
+            Margin="0,10,20,0" Padding="10,6"
+            BorderBrush="#DDD" BorderThickness="1" Background="#FAFAFA">
+        <TextBlock Foreground="#555">
+            <Run Text="整个进程的GPU占用：" />
+            <Run Text="{Binding GpuText, Mode=OneWay}" FontWeight="SemiBold" />
+        </TextBlock>
+        <Border.ToolTip>
+            <ToolTip>整个进程的 GPU Engine 合计，不是 light pass / composite 的 GPU 时间。</ToolTip>
+        </Border.ToolTip>
+    </Border>
     </Grid>
 </UserControl>

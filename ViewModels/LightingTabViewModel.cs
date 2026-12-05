@@ -20,6 +20,7 @@ public sealed class LightingTabViewModel : ObservableObject
     private const int HistorySeconds = 120;
 
     private readonly Queue<PerfSample> _history = new();
+    private readonly GpuProcessUsage _gpuUsage = new();
     private readonly ObservableCollection<LightEventViewModel> _events = new();
     private IReadOnlyList<LightEventViewModel> _filteredEvents = Array.Empty<LightEventViewModel>();
     private IReadOnlyList<LightEventViewModel> _activeEvents = Array.Empty<LightEventViewModel>();
@@ -62,6 +63,8 @@ public sealed class LightingTabViewModel : ObservableObject
     private string _maskPeakText = "—";
     private string _compositeAvgText = "—";
     private string _compositePeakText = "—";
+    private string _gpuText = "—";
+    private int _enginePid;
     private bool _isOverBudget;
 
     public event EventHandler? ChartChanged;
@@ -130,7 +133,14 @@ public sealed class LightingTabViewModel : ObservableObject
     public string MaskPeakText { get => _maskPeakText; private set => Set(ref _maskPeakText, value); }
     public string CompositeAvgText { get => _compositeAvgText; private set => Set(ref _compositeAvgText, value); }
     public string CompositePeakText { get => _compositePeakText; private set => Set(ref _compositePeakText, value); }
+    public string GpuText { get => _gpuText; private set => Set(ref _gpuText, value); }
     public bool IsOverBudget { get => _isOverBudget; private set => Set(ref _isOverBudget, value); }
+
+    /// <summary>引擎进程 pid；从 session.json 来，读不到时传 0。</summary>
+    public void SetEnginePid(int pid)
+    {
+        _enginePid = pid;
+    }
 
     /// <summary>MainViewModel 每读到一条当前会话的 perf 就调用；不做 UI 通知。</summary>
     public void Append(PerfSample sample)
@@ -170,6 +180,7 @@ public sealed class LightingTabViewModel : ObservableObject
     /// <summary>每轮轮询结束时调用一次。</summary>
     public void Refresh()
     {
+        GpuText = _pidValue();
         UpdateSnapshotAge();
         if (_latest is not { } sample)
         {
@@ -254,6 +265,8 @@ public sealed class LightingTabViewModel : ObservableObject
         _activeFill = null;
         _latest = null;
         _latestT = 0;
+        _enginePid = 0;
+        GpuText = "—";
         _snapshotLights = Array.Empty<LightEntry>();
         _snapshotRows = Array.Empty<LightRowViewModel>();
         _latestSnapshotLights = Array.Empty<LightEntry>();
@@ -345,6 +358,8 @@ public sealed class LightingTabViewModel : ObservableObject
         OnPropertyChanged(nameof(SnapshotTimeText));
         OnPropertyChanged(nameof(SelectedLightRow));
     }
+
+    private string _pidValue() => _gpuUsage.Read(_enginePid);
 
     private void UpdateSnapshotAge()
     {
