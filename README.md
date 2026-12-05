@@ -14,7 +14,7 @@ LuaWAG 的 Windows 桌面诊断控制台，使用 **C# / .NET 8 / WPF** 编写�
 离线校验与结点检查器的使用界面
 ```
 
-它不依赖引擎启动，也不会在后台修改引擎状态。引擎关闭控制台后仍可正常运行。
+它不依赖引擎启动，也不会在后台修改引擎状态。即使引擎关闭，控制台仍可正常运行。
 
 ---
 
@@ -38,27 +38,38 @@ LuaWAG 的 Windows 桌面诊断控制台，使用 **C# / .NET 8 / WPF** 编写�
 ## 环境要求
 
 ```text
-Windows 10 / 11
-.NET 8 SDK
-支持 OpenGL 3.3 的显卡（引擎侧要求）
+运行：Windows 10 / 11，自包含发布包不需要安装 .NET SDK
+构建：.NET 8 SDK
+引擎侧：支持 OpenGL 3.3 的显卡
 ```
 
-控制台本身使用 WPF，不需要 Visual Studio。
+开发采用 VS Code + CLI，编译不需要 Visual Studio。
 
 ---
 
 ## 构建与运行
+
+开发构建：
 
 ```powershell
 dotnet build .\LuaWAGBluePrintController.csproj -c Release
 dotnet run --project .\LuaWAGBluePrintController.csproj -c Release
 ```
 
+发布自包含版本：
+
+```powershell
+dotnet publish .\LuaWAGBluePrintController.csproj -c Release `
+  -r win-x64 --self-contained true
+```
+
 产物：
 
 ```text
-bin\Release\net8.0-windows\LuaWAGBluePrintController.exe
+bin\Release\net8.0-windows\win-x64\publish\
 ```
+
+自包含包内含 .NET 运行时，**只需构建时安装 SDK**；最终用户运行不需要安装 .NET SDK。
 
 引擎诊断需要 `--diagnostics`；热重载与结点跳转还需要 `--control=<控制台目录>`。完整步骤见 [TUTORIAL.md](TUTORIAL.md)。
 
@@ -118,8 +129,6 @@ dotnet test .\tests\LuaWAGBluePrintController.Tests\LuaWAGBluePrintController.Te
 ```text
 TUTORIAL.md
 NOTICE.md
-LuaWAG-DeveloperDocuments/蓝图控制台设计文档V3.md
-LuaWAG-DeveloperDocuments/蓝图控制台验收报告.md
 ```
 
 ---

@@ -1,15 +1,24 @@
 # LuaWAG 蓝图控制台使用教程
 
-本文按“启动引擎 → 绑定控制台 → 各页面使用”的顺序说明。环境要求：Windows 10/11、.NET 8 SDK、LuaWAG 引擎；结点页另需 `LuminosaGraphNodeInspector`。
+本文按“启动引擎 → 绑定控制台 → 各页面使用”的顺序说明。运行自包含包只需 Windows 10/11 和 LuaWAG 引擎；只有构建/开发才需要 .NET 8 SDK。结点页另需 `LuminosaGraphNodeInspector`。
 
-## 1. 构建与启动引擎
+## 1. 构建、运行与启动引擎
 
-构建并运行控制台：
+开发构建并运行控制台：
 
 ```powershell
 dotnet build .\LuaWAGBluePrintController.csproj -c Release
 dotnet run --project .\LuaWAGBluePrintController.csproj -c Release
 ```
+
+发布给最终用户时使用自包含版本，运行方不需要安装 .NET SDK：
+
+```powershell
+dotnet publish .\LuaWAGBluePrintController.csproj -c Release `
+  -r win-x64 --self-contained true
+```
+
+产物在 `bin\Release\net8.0-windows\win-x64\publish\`。开发采用 VS Code + CLI，编译不需要 Visual Studio。
 
 引擎至少需要 `--diagnostics` 才会在自身 `debug/` 下生成 `session.json`、`perf_log.jsonl`、`pool_log.jsonl`、`errors.jsonl`。需要热重载或结点跳转时再加 `--control=<控制台 exe 所在目录>`；联调时通常也加 `--no-focus-pause`，避免控制台抢焦点导致引擎暂停：
 
