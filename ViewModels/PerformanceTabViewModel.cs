@@ -16,6 +16,14 @@ public sealed class PerformanceTabViewModel : ObservableObject
     private readonly PerfHistory _history = new();
     private PerfSample? _latest;
     private int _windowSeconds = PerfWindow.DefaultSeconds;
+    private int _savedWindowSeconds = PerfWindow.DefaultSeconds;
+    private int _pendingWindowSeconds = PerfWindow.DefaultSeconds;
+    private PerfYAxis _axisScale = PerfYAxis.Linear;
+    private PerfYAxis _savedAxis = PerfYAxis.Linear;
+    private PerfYAxis _pendingAxis = PerfYAxis.Linear;
+    private Func<int, PerfYAxis, bool>? _saveSettings;
+    private bool _settingsOpen;
+    private string _settingsErrorText = string.Empty;
     private int _chartColumns = 800;
     private bool _chartDirty = true;
     private PerfChartFrame _chartFrame = PerfChartFrame.Empty(PerfWindow.DefaultSeconds);
@@ -26,17 +34,174 @@ public sealed class PerformanceTabViewModel : ObservableObject
     private string _targetFpsText = "—";
     private string _statusText = "（无 perf 数据）";
 
+    public PerformanceTabViewModel()
+    {
+        OpenSettingsCommand = new RelayCommand(OpenSettings);
+        SaveSettingsCommand = new RelayCommand(SaveSettings);
+        CancelSettingsCommand = new RelayCommand(CancelSettings);
+    }
+
     public event EventHandler? ChartChanged;
 
     public PerfChartFrame ChartFrame => _chartFrame;
     public int WindowSeconds => _windowSeconds;
     public int ChartColumns => _chartColumns;
+    public PerfYAxis AxisScale => _axisScale;
+    public string AxisTitle => _axisScale == PerfYAxis.Sqrt
+        ? "耗时（√ 轴，放大低值）"
+        : "耗时（线性轴）";
+    public RelayCommand OpenSettingsCommand { get; }
+    public RelayCommand SaveSettingsCommand { get; }
+    public RelayCommand CancelSettingsCommand { get; }
+    public bool IsSettingsOpen { get => _settingsOpen; private set => Set(ref _settingsOpen, value); }
+    public string SettingsErrorText { get => _settingsErrorText; private set => Set(ref _settingsErrorText, value); }
 
     public string FrameMsText { get => _frameMsText; private set => Set(ref _frameMsText, value); }
     public string ContainersText { get => _containersText; private set => Set(ref _containersText, value); }
     public string DrawCallsText { get => _drawCallsText; private set => Set(ref _drawCallsText, value); }
     public string TargetFpsText { get => _targetFpsText; private set => Set(ref _targetFpsText, value); }
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
+
+    public bool Is15
+    {
+        get => _pendingWindowSeconds == 15;
+        set { if (value) SelectPendingWindow(15); }
+    }
+
+    public bool Is30
+    {
+        get => _pendingWindowSeconds == 30;
+        set { if (value) SelectPendingWindow(30); }
+    }
+
+    public bool Is60
+    {
+        get => _pendingWindowSeconds == 60;
+        set { if (value) SelectPendingWindow(60); }
+    }
+
+    public bool Is120
+    {
+        get => _pendingWindowSeconds == 120;
+        set { if (value) SelectPendingWindow(120); }
+    }
+
+    public bool IsLinear
+    {
+        get => _pendingAxis == PerfYAxis.Linear;
+        set { if (value) SelectPendingAxis(PerfYAxis.Linear); }
+    }
+
+    public bool IsSqrt
+    {
+        get => _pendingAxis == PerfYAxis.Sqrt;
+        set { if (value) SelectPendingAxis(PerfYAxis.Sqrt); }
+    }
+
+    /// <summary>由 MainViewModel 注入保存回调；面板内是唯一 pending。</summary>
+    public void ConfigureDisplay(int windowSeconds, PerfYAxis axis,
+                                 Func<int, PerfYAxis, bool>? saveSettings)
+    {
+        _saveSettings = saveSettings;
+        _savedWindowSeconds = PerfWindow.Normalize(windowSeconds);
+        _pendingWindowSeconds = _savedWindowSeconds;
+        _savedAxis = axis;
+        _pendingAxis = axis;
+        _windowSeconds = _savedWindowSeconds;
+        _axisScale = axis;
+        RebuildChart();
+        OnPropertyChanged(nameof(WindowSeconds));
+        OnPropertyChanged(nameof(AxisScale));
+        OnPropertyChanged(nameof(AxisTitle));
+        NotifyPending();
+    }
+
+    public void SetAxisScale(PerfYAxis axis)
+    {
+        if (_axisScale == axis)
+        {
+            return;
+        }
+
+        _axisScale = axis;
+        _savedAxis = axis;
+        _pendingAxis = axis;
+        OnPropertyChanged(nameof(AxisScale));
+        OnPropertyChanged(nameof(AxisTitle));
+        NotifyPending();
+        ChartChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SelectPendingWindow(int seconds)
+    {
+        if (!PerfWindow.IsValid(seconds) || _pendingWindowSeconds == seconds)
+        {
+            return;
+        }
+        _pendingWindowSeconds = seconds;
+        NotifyPending();
+    }
+
+    private void SelectPendingAxis(PerfYAxis axis)
+    {
+        if (_pendingAxis == axis)
+        {
+            return;
+        }
+        _pendingAxis = axis;
+        NotifyPending();
+    }
+
+    private void NotifyPending()
+    {
+        OnPropertyChanged(nameof(Is15));
+        OnPropertyChanged(nameof(Is30));
+        OnPropertyChanged(nameof(Is60));
+        OnPropertyChanged(nameof(Is120));
+        OnPropertyChanged(nameof(IsLinear));
+        OnPropertyChanged(nameof(IsSqrt));
+    }
+
+    private void OpenSettings()
+    {
+        _pendingWindowSeconds = _savedWindowSeconds;
+        _pendingAxis = _savedAxis;
+        SettingsErrorText = string.Empty;
+        NotifyPending();
+        IsSettingsOpen = true;
+    }
+
+    private void CancelSettings()
+    {
+        _pendingWindowSeconds = _savedWindowSeconds;
+        _pendingAxis = _savedAxis;
+        SettingsErrorText = string.Empty;
+        NotifyPending();
+        IsSettingsOpen = false;
+    }
+
+    private void SaveSettings()
+    {
+        bool saved = _saveSettings?.Invoke(_pendingWindowSeconds, _pendingAxis) ?? true;
+        if (!saved)
+        {
+            SettingsErrorText = "保存失败：控制台目录不可写，或 settings.json 损坏。";
+            return;
+        }
+
+        _savedWindowSeconds = _pendingWindowSeconds;
+        _savedAxis = _pendingAxis;
+        _windowSeconds = _savedWindowSeconds;
+        _axisScale = _savedAxis;
+        SettingsErrorText = string.Empty;
+        RebuildChart();
+        OnPropertyChanged(nameof(WindowSeconds));
+        OnPropertyChanged(nameof(AxisScale));
+        OnPropertyChanged(nameof(AxisTitle));
+        NotifyPending();
+        IsSettingsOpen = false;
+        ChartChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>MainViewModel 每读到一条当前会话的 perf 就调用；不做 UI 通知。</summary>
     public void Append(PerfSample sample)
@@ -74,7 +239,11 @@ public sealed class PerformanceTabViewModel : ObservableObject
         }
 
         _windowSeconds = normalized;
+        _savedWindowSeconds = normalized;
+        _pendingWindowSeconds = normalized;
         RebuildChart();
+        OnPropertyChanged(nameof(WindowSeconds));
+        NotifyPending();
     }
 
     /// <summary>由图宽驱动；View 在 SizeChanged 时传入实际绘图区像素列数。</summary>

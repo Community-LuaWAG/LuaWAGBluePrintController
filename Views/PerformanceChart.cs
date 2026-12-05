@@ -23,7 +23,11 @@ public sealed class PerformanceChart : FrameworkElement
     private const int GridCount = 32;
     private const int MajorEvery = 4;
     private const double YMaxMs = GridStepMs * GridCount;
+    private const double SqrtYMaxMs = 144.0;
+    private const double SqrtRootMax = 12.0;
     private const double LabelFontSize = 10.0;
+    private static readonly double[] SqrtTicks =
+        { 0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144 };
 
     // 画笔和画刷在静态构造时冻结：WPF 可跨线程复用，也避免每帧重新分配。
     private static readonly Brush LabelBrush = MakeBrush(Color.FromRgb(0x44, 0x44, 0x44));
@@ -39,6 +43,7 @@ public sealed class PerformanceChart : FrameworkElement
 
     // 先给一个空帧，保证首帧 OnRender 不会因为 null 走特殊分支。
     private PerfChartFrame _frame = PerfChartFrame.Empty(PerfWindow.DefaultSeconds);
+    private PerfYAxis _axisScale = PerfYAxis.Linear;
 
     // Tooltip 不直接读文件：由 PerformanceView 注入“按 t 找最近原始样本”的回调。
     private Func<long, PerfSample?>? _nearestSampleProvider;
@@ -64,6 +69,21 @@ public sealed class PerformanceChart : FrameworkElement
         {
             _nearestSampleProvider = value;
             ClearHover();
+        }
+    }
+
+    /// <summary>线性或根号纵轴；切换只改变 Y 映射与刻度，不改曲线数据。</summary>
+    public PerfYAxis AxisScale
+    {
+        get => _axisScale;
+        set
+        {
+            if (_axisScale == value)
+            {
+                return;
+            }
+            _axisScale = value;
+            InvalidateVisual();
         }
     }
 
@@ -207,12 +227,26 @@ public sealed class PerformanceChart : FrameworkElement
     private Rect GetPlotRect(double pixelsPerDip)
     {
         double maxLabelWidth = 0;
-        for (int grid = 0; grid <= GridCount; grid += MajorEvery)
+        if (_axisScale == PerfYAxis.Sqrt)
         {
-            FormattedText text = MakeText(FormatYLabel(grid), pixelsPerDip);
-            if (text.Width > maxLabelWidth)
+            foreach (double ms in SqrtTicks)
             {
-                maxLabelWidth = text.Width;
+                FormattedText text = MakeText(FormatYLabel(ms), pixelsPerDip);
+                if (text.Width > maxLabelWidth)
+                {
+                    maxLabelWidth = text.Width;
+                }
+            }
+        }
+        else
+        {
+            for (int grid = 0; grid <= GridCount; grid += MajorEvery)
+            {
+                FormattedText text = MakeText(FormatYLabel(grid), pixelsPerDip);
+                if (text.Width > maxLabelWidth)
+                {
+                    maxLabelWidth = text.Width;
+                }
             }
         }
 
@@ -230,23 +264,39 @@ public sealed class PerformanceChart : FrameworkElement
 
     private void DrawYAxis(DrawingContext dc, Rect plot, double pixelsPerDip)
     {
-        // grid = 0 在底部，grid = 32 在顶部；Y 轴天然是屏幕坐标的反向。
-        for (int grid = 0; grid <= GridCount; grid++)
+        if (_axisScale == PerfYAxis.Sqrt)
         {
-            double y = plot.Bottom - grid / (double)GridCount * plot.Height;
-            Pen pen = grid % MajorEvery == 0 ? MajorGridPen : MinorGridPen;
-            dc.DrawLine(pen, new Point(plot.Left, y), new Point(plot.Right, y));
-
-            // 每 4 格一个主标签；次网格仍然每 1 格一条。
-            if (grid % MajorEvery != 0)
+            // 平方毫秒刻度：屏幕等距，标签是真实 ms。
+            foreach (double ms in SqrtTicks)
             {
-                continue;
+                double y = MapY(ms, plot, PerfYAxis.Sqrt);
+                dc.DrawLine(MajorGridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+                FormattedText text = MakeText(FormatYLabel(ms), pixelsPerDip);
+                dc.DrawText(
+                    text,
+                    new Point(plot.Left - 6 - text.Width, y - text.Height / 2));
             }
+        }
+        else
+        {
+            // grid = 0 在底部，grid = 32 在顶部；Y 轴天然是屏幕坐标的反向。
+            for (int grid = 0; grid <= GridCount; grid++)
+            {
+                double y = plot.Bottom - grid / (double)GridCount * plot.Height;
+                Pen pen = grid % MajorEvery == 0 ? MajorGridPen : MinorGridPen;
+                dc.DrawLine(pen, new Point(plot.Left, y), new Point(plot.Right, y));
 
-            FormattedText text = MakeText(FormatYLabel(grid), pixelsPerDip);
-            dc.DrawText(
-                text,
-                new Point(plot.Left - 6 - text.Width, y - text.Height / 2));
+                // 每 4 格一个主标签；次网格仍然每 1 格一条。
+                if (grid % MajorEvery != 0)
+                {
+                    continue;
+                }
+
+                FormattedText text = MakeText(FormatYLabel(grid), pixelsPerDip);
+                dc.DrawText(
+                    text,
+                    new Point(plot.Left - 6 - text.Width, y - text.Height / 2));
+            }
         }
 
         // 只画左侧竖轴和底部横轴；上/右边框由外部 Border 提供。
@@ -322,7 +372,7 @@ public sealed class PerformanceChart : FrameworkElement
         {
             points[i] = new Point(
                 MapX(frame.T[i], plot, startT, windowMs),
-                MapY(frame.FrameMs[i], plot));
+                MapY(frame.FrameMs[i], plot, _axisScale));
         }
 
         var geometry = new StreamGeometry();
@@ -448,12 +498,22 @@ public sealed class PerformanceChart : FrameworkElement
     /// 这不是数据问题，而是 1 px 线宽与边界重叠的渲染问题。
     /// 负值在协议里非法（§4.4），这里仍钳到 0，避免画到绘图区外。
     /// </summary>
-    private static double MapY(double frameMs, Rect plot)
+    private static double MapY(double frameMs, Rect plot, PerfYAxis axis)
     {
-        double clamped = Math.Clamp(frameMs, 0, YMaxMs);
         double usableHeight = Math.Max(1, plot.Height - 2);
-        return plot.Bottom - 1 - clamped / YMaxMs * usableHeight;
+        if (axis == PerfYAxis.Sqrt)
+        {
+            double clamped = Math.Clamp(frameMs, 0, SqrtYMaxMs);
+            double root = Math.Sqrt(clamped) / SqrtRootMax;
+            return plot.Bottom - 1 - root * usableHeight;
+        }
+
+        double linear = Math.Clamp(frameMs, 0, YMaxMs);
+        return plot.Bottom - 1 - linear / YMaxMs * usableHeight;
     }
+
+    private static double MapY(double frameMs, Rect plot)
+        => MapY(frameMs, plot, PerfYAxis.Linear);
 
     /// <summary>Y 主标签同时显示毫秒与格数，例如 “16.7 ms / 4格”。</summary>
     private static string FormatYLabel(int grid)
@@ -464,6 +524,14 @@ public sealed class PerformanceChart : FrameworkElement
             "{0:F1} ms / {1}格",
             ms,
             grid);
+    }
+
+    /// <summary>根号轴标签：真实毫秒，不显示 sqrt 中间值。</summary>
+    private static string FormatYLabel(double ms)
+    {
+        return ms == Math.Floor(ms)
+            ? string.Format(CultureInfo.InvariantCulture, "{0:F0} ms", ms)
+            : string.Format(CultureInfo.InvariantCulture, "{0:F1} ms", ms);
     }
 
     private FormattedText MakeText(string text, double pixelsPerDip)

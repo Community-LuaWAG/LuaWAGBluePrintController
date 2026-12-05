@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -26,6 +26,9 @@ internal sealed class AppSettings
 
     /// <summary>性能曲线显示窗口（秒）；缺省/非法值都回退 30（§6.3.3）。</summary>
     public int PerfWindowSeconds { get; set; } = PerfWindow.DefaultSeconds;
+
+    /// <summary>性能曲线纵轴；缺省/非法值回退线性。</summary>
+    public PerfYAxis PerfYAxisMode { get; set; } = PerfYAxis.Linear;
 
     private static string PathOf()
     {
@@ -62,6 +65,12 @@ internal sealed class AppSettings
                 {
                     loaded.PerfWindowSeconds = PerfWindow.Normalize(seconds);
                 }
+                if (doc.RootElement.TryGetProperty("perf_y_axis", out JsonElement axis) &&
+                    axis.ValueKind == JsonValueKind.String &&
+                    string.Equals(axis.GetString(), "sqrt", StringComparison.OrdinalIgnoreCase))
+                {
+                    loaded.PerfYAxisMode = PerfYAxis.Sqrt;
+                }
                 return loaded;
             }
         }
@@ -83,6 +92,8 @@ internal sealed class AppSettings
                           + JsonSerializer.Serialize(InspectorPath)
                           + ",\"perf_window_seconds\":"
                           + PerfWindowSeconds.ToString(CultureInfo.InvariantCulture)
+                          + ",\"perf_y_axis\":"
+                          + JsonSerializer.Serialize(PerfYAxisMode == PerfYAxis.Sqrt ? "sqrt" : "linear")
                           + "}\n";
             File.WriteAllText(PathOf(), json);
             return true;
@@ -94,10 +105,10 @@ internal sealed class AppSettings
     }
 
     /// <summary>
-    /// 设置页专用：只改 perf_window_seconds，保留 engine_path / inspector_path。
-    /// 失败时不改内存值；由设置页保留待保存值并提示（§13.7.2 / §13.7.3）。
+    /// 性能页抽屉专用：只改性能显示设置，保留 engine_path / inspector_path。
+    /// 失败时不改内存值；由抽屉保留待保存值并提示。
     /// </summary>
-    public bool TrySavePerfWindow(int seconds)
+    public bool TrySavePerformance(int seconds, PerfYAxis axis)
     {
         if (!PerfWindow.IsValid(seconds))
         {
@@ -123,8 +134,10 @@ internal sealed class AppSettings
 
             root["version"] = 1;
             root["perf_window_seconds"] = seconds;
+            root["perf_y_axis"] = axis == PerfYAxis.Sqrt ? "sqrt" : "linear";
             File.WriteAllText(path, root.ToJsonString() + "\n");
             PerfWindowSeconds = seconds;
+            PerfYAxisMode = axis;
             return true;
         }
         catch (Exception)
@@ -133,3 +146,4 @@ internal sealed class AppSettings
         }
     }
 }
+
