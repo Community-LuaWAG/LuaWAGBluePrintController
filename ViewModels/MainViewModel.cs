@@ -93,7 +93,7 @@ internal sealed class MainViewModel : ObservableObject
     public int ErrorsVersion => ErrorTab.Version;
     public IEnumerable<PoolRowViewModel> Pools => ContainerTab.Pools;
     public int PoolsVersion => ContainerTab.Version;
-    public IEnumerable<string> Issues => ValidationTab.Issues;
+    public IEnumerable<IssueRowViewModel> Issues => ValidationTab.Issues;
 
     // =========================================================================
     //  挂接 / 轮询
@@ -447,8 +447,8 @@ internal sealed class MainViewModel : ObservableObject
 
     public string RunFullCheck()
     {
-        ValidationTab.RunCheck();
-        return ValidationTab.Summary;
+        _ = ValidationTab.RunCheckAsync();
+        return "校验已启动";
     }
 
     // =========================================================================
