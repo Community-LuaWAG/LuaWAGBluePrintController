@@ -97,6 +97,42 @@ public sealed class ValidationTabViewModelTests
     }
 
     [Fact]
+    public void ValidationContextDistinguishesLastRunFromLiveEngine()
+    {
+        OnStaDispatcher(async () =>
+        {
+            string dir = NewDir();
+            try
+            {
+                WriteSession(dir);
+                WritePerf(dir);
+                WritePool(dir);
+
+                var offline = new ValidationTabViewModel { DebugDirectory = dir };
+                offline.SetRunEnvironment(LivenessKind.Exited, 1000);
+                await offline.RunCheckAsync();
+                Assert.Contains("上一次运行", offline.RunContextText);
+                Assert.Contains("已退出", offline.LastRunText);
+
+                var live = new ValidationTabViewModel { DebugDirectory = dir };
+                live.SetRunEnvironment(LivenessKind.Running, 1000);
+                await live.RunCheckAsync();
+                Assert.Contains("引擎运行中", live.RunContextText);
+                Assert.Contains("运行中", live.LastRunText);
+
+                var unknown = new ValidationTabViewModel { DebugDirectory = dir };
+                unknown.SetRunEnvironment(LivenessKind.Unknown, 0);
+                await unknown.RunCheckAsync();
+                Assert.Contains("未连接引擎", unknown.RunContextText);
+            }
+            finally
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        });
+    }
+
+    [Fact]
     public void MissingDirectoryIsFatal()
     {
         OnStaDispatcher(async () =>

@@ -313,13 +313,17 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="{Binding SessionText}"
                                TextWrapping="Wrap" FontSize="12"/>
-                    <TextBlock Grid.Column="1" Text="{Binding VersionText, StringFormat='exe 版本 {0}'}"
+                    <CheckBox Grid.Column="1" Name="TopmostBox" Content="窗口置顶"
+                              Margin="16,0,0,0" VerticalAlignment="Center"
+                              Checked="OnTopmostChanged" Unchecked="OnTopmostChanged"/>
+                    <TextBlock Grid.Column="2" Text="{Binding VersionText, StringFormat='exe 版本 {0}'}"
                                Margin="12,0,0,0" FontSize="12"
                                Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    <TextBlock Grid.Column="2" Text="{Binding LivenessText}"
+                    <TextBlock Grid.Column="3" Text="{Binding LivenessText}"
                                Margin="16,0,0,0" FontSize="12" FontWeight="Bold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">

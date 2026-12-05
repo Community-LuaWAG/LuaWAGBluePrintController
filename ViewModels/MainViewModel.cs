@@ -430,6 +430,7 @@ internal sealed class MainViewModel : ObservableObject
         LightingTab.SetEngineState(Liveness);
         NodeTab.SetEngineState(Liveness);
         ReloadTab.SetEngineState(Liveness);
+        ValidationTab.SetRunEnvironment(Liveness, _expectedSession);
     }
 
     private void RefreshLiveness()

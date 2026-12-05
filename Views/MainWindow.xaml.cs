@@ -132,6 +132,11 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnTopmostChanged(object sender, RoutedEventArgs e)
+    {
+        Topmost = TopmostBox.IsChecked == true;
+    }
+
     private void OnPickExe(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog

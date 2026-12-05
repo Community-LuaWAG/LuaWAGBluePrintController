@@ -49,6 +49,11 @@ public sealed class ValidationTabViewModel : ObservableObject
     private int _errorCount;
     private int _warningCount;
     private int _shownCount;
+    private LivenessKind _currentLiveness = LivenessKind.Unknown;
+    private long _currentSession;
+    private LivenessKind _runLiveness = LivenessKind.Unknown;
+    private long _runSession;
+    private string _runContextText = string.Empty;
 
     public ValidationTabViewModel()
     {
@@ -93,6 +98,15 @@ public sealed class ValidationTabViewModel : ObservableObject
     public string TotalLinesText { get => _totalLinesText; private set => Set(ref _totalLinesText, value); }
     public string DirectoryText { get => _directoryText; private set => Set(ref _directoryText, value); }
     public string LastRunText { get => _lastRunText; private set => Set(ref _lastRunText, value); }
+    public string RunContextText { get => _runContextText; private set => Set(ref _runContextText, value); }
+    public bool HasRunContext => RunContextText.Length > 0;
+
+    /// <summary>MainViewModel 每轮把当前 liveness/session 注入；RunCheckAsync 开始时快照。</summary>
+    public void SetRunEnvironment(LivenessKind liveness, long session)
+    {
+        _currentLiveness = liveness;
+        _currentSession = session;
+    }
 
     public string CapText
     {
@@ -167,6 +181,10 @@ public sealed class ValidationTabViewModel : ObservableObject
             return;
         }
 
+        _runLiveness = _currentLiveness;
+        _runSession = _currentSession;
+        UpdateRunContext();
+
         if (_debugDirectory.Length == 0 || !Directory.Exists(_debugDirectory))
         {
             Issues.Clear();
@@ -175,7 +193,7 @@ public sealed class ValidationTabViewModel : ObservableObject
             Status = ValidationStatus.Fatal;
             StatusText = "工具自身用错";
             Summary = "目录不存在：" + _debugDirectory;
-            LastRunText = "运行时间：" + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+            LastRunText = BuildLastRunText();
             OnPropertyChanged(nameof(HasIssues));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(EmptyText));
@@ -203,7 +221,7 @@ public sealed class ValidationTabViewModel : ObservableObject
             Status = ValidationStatus.Fatal;
             StatusText = "工具自身用错";
             Summary = "校验失败：" + ex.Message;
-            LastRunText = "运行时间：" + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+            LastRunText = BuildLastRunText();
         }
         finally
         {
@@ -296,11 +314,45 @@ public sealed class ValidationTabViewModel : ObservableObject
             ? $"每个文件最多显示 {Checker.MaxIssuesPerFile} 条；实际 {total} 条，显示 {_shownCount} 条"
             : string.Empty;
 
-        LastRunText = "运行时间：" + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        LastRunText = BuildLastRunText();
         Filtered.Refresh();
         OnPropertyChanged(nameof(EmptyText));
         OnPropertyChanged(nameof(HasIssues));
         OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    private void UpdateRunContext()
+    {
+        string state = _runLiveness switch
+        {
+            LivenessKind.Running or LivenessKind.Stuck =>
+                "校验时引擎运行中；结果是一次性文件快照，不会随帧更新。",
+            LivenessKind.Exited =>
+                "当前引擎已退出；本次校验读取的是上一次运行留下的 debug 文件，可能包含历史会话行。",
+            _ =>
+                "当前未连接引擎；本次校验读取的是 debug 目录中的残留文件。",
+        };
+        string session = _runSession > 0
+            ? $"会话：{_runSession}。"
+            : "没有可识别的 session.json。";
+        RunContextText = state + session;
+        OnPropertyChanged(nameof(HasRunContext));
+    }
+
+    private string BuildLastRunText()
+    {
+        string engine = _runLiveness switch
+        {
+            LivenessKind.Running => "运行中",
+            LivenessKind.Stuck => "无新样本",
+            LivenessKind.Exited => "已退出",
+            _ => "未连接",
+        };
+        string session = _runSession > 0 ? _runSession.ToString(CultureInfo.InvariantCulture) : "—";
+        return "运行时间：" + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)
+               + "　校验时引擎：" + engine
+               + "　会话：" + session
+               + "　对象：文件快照";
     }
 
     private void ResetResults()
@@ -322,6 +374,10 @@ public sealed class ValidationTabViewModel : ObservableObject
         StatusText = "尚未运行";
         Summary = "尚未运行完整校验。";
         LastRunText = "尚未运行";
+        _runLiveness = LivenessKind.Unknown;
+        _runSession = 0;
+        RunContextText = string.Empty;
+        OnPropertyChanged(nameof(HasRunContext));
         CapText = string.Empty;
         Filtered.Refresh();
         OnPropertyChanged(nameof(EmptyText));
