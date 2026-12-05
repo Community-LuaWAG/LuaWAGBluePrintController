@@ -8,9 +8,9 @@
             <Style TargetType="TabItem">
                 <Setter Property="FontSize" Value="18"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="Padding" Value="22,10"/>
-                <Setter Property="MinWidth" Value="110"/>
-                <Setter Property="Margin" Value="0,0,6,0"/>
+                <Setter Property="Padding" Value="12,5"/>
+                <Setter Property="MinWidth" Value="78"/>
+                <Setter Property="Margin" Value="0,0,2,0"/>
             </Style>
         </TabControl.Resources>
     <TabItem Header="概览">
@@ -21,9 +21,6 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-
-        <TextBlock Grid.Row="0" Text="光照"
-                   FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
 
         <Border Grid.Row="1" BorderBrush="#DDD" BorderThickness="1"
                 Background="#FAFAFA" Padding="12" Margin="0,0,0,12">
