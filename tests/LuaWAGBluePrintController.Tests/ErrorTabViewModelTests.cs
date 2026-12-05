@@ -75,6 +75,24 @@ public sealed class ErrorTabViewModelTests
     }
 
     [Fact]
+    public void FirstVisibleErrorIsSelectedAutomatically()
+    {
+        OnSta(() =>
+        {
+            var vm = new ErrorTabViewModel();
+            vm.Accept(Error(1, "warn", "w1", "first", 100));
+            vm.Accept(Error(1, "raise", "r1", "second", 200));
+
+            Assert.NotNull(vm.Selected);
+            Assert.Same(vm.Items[0], vm.Selected);
+
+            vm.LevelFilter = "L3";
+            Assert.NotNull(vm.Selected);
+            Assert.Equal("L3", vm.Selected.LevelCode);
+        });
+    }
+
+    [Fact]
     public void ClearKeepsCrashNoteButResetsErrorState()
     {
         OnSta(() =>

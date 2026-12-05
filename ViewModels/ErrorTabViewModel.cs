@@ -62,6 +62,7 @@ public sealed class ErrorTabViewModel : ObservableObject
             if (Set(ref _levelFilter, value))
             {
                 Filtered.Refresh();
+                EnsureSelection();
             }
         }
     }
@@ -193,9 +194,20 @@ public sealed class ErrorTabViewModel : ObservableObject
 
         RefreshSummary();
         Filtered.Refresh();
+        EnsureSelection();
         _version++;
         OnPropertyChanged(nameof(Version));
         OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    private void EnsureSelection()
+    {
+        if (Selected is not null && Filtered.Contains(Selected))
+        {
+            return;
+        }
+
+        Selected = Filtered.Cast<ErrorRowViewModel>().FirstOrDefault();
     }
 
     /// <summary>空状态：errors.jsonl 不存在/为空是正常，不是加载失败。</summary>
