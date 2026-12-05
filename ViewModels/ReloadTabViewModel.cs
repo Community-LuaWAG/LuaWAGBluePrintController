@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 
@@ -15,6 +17,9 @@ namespace LuaWAGBluePrintController.ViewModels;
 /// </summary>
 public sealed class ReloadTabViewModel : ObservableObject
 {
+    private const int DefaultErrorLimit = 20;
+    private const int MaxErrorLimit = 64;
+
     private string _debugDirectory = string.Empty;
     private string _commandPath = string.Empty;
     private string _statusPath = string.Empty;
@@ -30,6 +35,11 @@ public sealed class ReloadTabViewModel : ObservableObject
     private double _progressPercent;
     private bool _hasProgress;
     private bool _busy;
+    private readonly List<ReloadErrorViewModel> _allErrors = new();
+    private IReadOnlyList<ReloadErrorViewModel> _visibleErrors =
+        Array.Empty<ReloadErrorViewModel>();
+    private bool _errorsExpanded;
+    private string _errorToggleText = "显示全部";
 
     private long _lastReloadId;
     private long _requestedAt;
@@ -40,9 +50,11 @@ public sealed class ReloadTabViewModel : ObservableObject
     public ReloadTabViewModel()
     {
         ReloadCommand = new RelayCommand(WriteReloadCommand, () => CanReload);
+        ToggleErrorsCommand = new RelayCommand(ToggleErrors, () => CanExpandErrors);
     }
 
     public RelayCommand ReloadCommand { get; }
+    public RelayCommand ToggleErrorsCommand { get; }
 
     public string PhaseText { get => _phaseText; private set => Set(ref _phaseText, value); }
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
@@ -54,6 +66,10 @@ public sealed class ReloadTabViewModel : ObservableObject
     public string ProgressText { get => _progressText; private set => Set(ref _progressText, value); }
     public double ProgressPercent { get => _progressPercent; private set => Set(ref _progressPercent, value); }
     public bool HasProgress { get => _hasProgress; private set => Set(ref _hasProgress, value); }
+    public IReadOnlyList<ReloadErrorViewModel> VisibleErrors => _visibleErrors;
+    public bool CanExpandErrors => _allErrors.Count > DefaultErrorLimit;
+    public bool IsErrorsExpanded => _errorsExpanded;
+    public string ErrorToggleText { get => _errorToggleText; private set => Set(ref _errorToggleText, value); }
 
     public bool CanReload => !_busy && !string.IsNullOrEmpty(_commandPath);
     public bool CanRestart => false;
@@ -76,6 +92,14 @@ public sealed class ReloadTabViewModel : ObservableObject
         MessageText = string.Empty;
         ErrorsText = string.Empty;
         ErrorSummaryText = string.Empty;
+        _allErrors.Clear();
+        _errorsExpanded = false;
+        _visibleErrors = Array.Empty<ReloadErrorViewModel>();
+        ErrorToggleText = "显示全部";
+        OnPropertyChanged(nameof(VisibleErrors));
+        OnPropertyChanged(nameof(CanExpandErrors));
+        OnPropertyChanged(nameof(IsErrorsExpanded));
+        ToggleErrorsCommand.RaiseCanExecuteChanged();
         ReloadMetaText = "—";
         ProgressText = string.Empty;
         ProgressPercent = 0;
@@ -145,7 +169,7 @@ public sealed class ReloadTabViewModel : ObservableObject
             bool truncated = GetBool(root, "truncated", false);
 
             var errors = new StringBuilder();
-            int displayed = 0;
+            _allErrors.Clear();
             if (root.TryGetProperty("errors", out JsonElement arr) &&
                 arr.ValueKind == JsonValueKind.Array)
             {
@@ -158,13 +182,14 @@ public sealed class ReloadTabViewModel : ObservableObject
                     string path = GetString(e, "path", "?");
                     string error = GetString(e, "message", "?");
                     errors.Append(path).Append("：").Append(error).AppendLine();
-                    displayed++;
+                    _allErrors.Add(new ReloadErrorViewModel(path, error));
                 }
             }
 
             PhaseText = phase;
             MessageText = message;
             ErrorsText = errors.ToString();
+            int displayed = _allErrors.Count;
             if (totalErrors <= 0)
             {
                 totalErrors = displayed;
@@ -173,6 +198,7 @@ public sealed class ReloadTabViewModel : ObservableObject
                 ? "无预检错误"
                 : $"共 {totalErrors} 条错误"
                   + (truncated ? $"（仅显示前 {displayed} 条）" : string.Empty);
+            RefreshVisibleErrors();
 
             JsonElement progress = default;
             bool showProgress = phase == "preflight" &&
@@ -213,6 +239,27 @@ public sealed class ReloadTabViewModel : ObservableObject
         }
     }
 
+    private void RefreshVisibleErrors()
+    {
+        int limit = _errorsExpanded ? MaxErrorLimit : DefaultErrorLimit;
+        _visibleErrors = _allErrors.Take(limit).ToList();
+        ErrorToggleText = _errorsExpanded ? "收起" : "显示全部";
+        OnPropertyChanged(nameof(VisibleErrors));
+        OnPropertyChanged(nameof(CanExpandErrors));
+        OnPropertyChanged(nameof(IsErrorsExpanded));
+        ToggleErrorsCommand.RaiseCanExecuteChanged();
+    }
+
+    private void ToggleErrors()
+    {
+        if (!CanExpandErrors)
+        {
+            return;
+        }
+        _errorsExpanded = !_errorsExpanded;
+        RefreshVisibleErrors();
+    }
+
     private void WriteReloadCommand()
     {
         if (!CanReload)
@@ -233,6 +280,9 @@ public sealed class ReloadTabViewModel : ObservableObject
             MessageText = string.Empty;
             ErrorsText = string.Empty;
             ErrorSummaryText = string.Empty;
+            _allErrors.Clear();
+            _errorsExpanded = false;
+            RefreshVisibleErrors();
             ProgressText = string.Empty;
             ProgressPercent = 0;
             HasProgress = false;

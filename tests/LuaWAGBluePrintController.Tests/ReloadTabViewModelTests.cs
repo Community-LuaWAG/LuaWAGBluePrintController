@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 using LuaWAGBluePrintController.ViewModels;
 
@@ -44,6 +45,46 @@ public sealed class ReloadTabViewModelTests
             Assert.True(vm.HasProgress);
             Assert.Equal("共 3 条错误（仅显示前 1 条）", vm.ErrorSummaryText);
             Assert.Contains("main.lua", vm.ErrorsText);
+            Assert.Single(vm.VisibleErrors);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ErrorsDefaultToTwentyAndExpandToAll()
+    {
+        string dir = TempDir();
+        try
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            string errorJson = string.Join(",",
+                Enumerable.Range(0, 25).Select(i =>
+                    $"{{\"path\":\"p{i}.lua\",\"message\":\"e{i}\"}}"));
+            string status =
+                "{\"reload_id\":21,\"scope\":\"scripts\",\"phase\":\"rejected\","
+                + "\"t\":" + now + ",\"message\":\"\",\"errors\":[" + errorJson + "],"
+                + "\"total_errors\":25,\"truncated\":false,"
+                + "\"old_state_usable\":true,\"session\":\"123\"}";
+            File.WriteAllText(Path.Combine(dir, "reload_status.json"), status);
+
+            var vm = new ReloadTabViewModel();
+            vm.Attach(dir);
+            vm.SetExpectedSession(123);
+            vm.Poll();
+
+            Assert.Equal(20, vm.VisibleErrors.Count);
+            Assert.True(vm.CanExpandErrors);
+            Assert.Equal("显示全部", vm.ErrorToggleText);
+
+            vm.ToggleErrorsCommand.Execute(null);
+            Assert.Equal(25, vm.VisibleErrors.Count);
+            Assert.Equal("收起", vm.ErrorToggleText);
+
+            vm.ToggleErrorsCommand.Execute(null);
+            Assert.Equal(20, vm.VisibleErrors.Count);
         }
         finally
         {
