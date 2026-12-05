@@ -27,7 +27,9 @@
                 <TextBlock Text="搜索 id / kind / cluster：" VerticalAlignment="Center"/>
                 <TextBox Width="240" Margin="6,0,0,0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Text="{Binding CurrentNodeText}" Margin="20,0,0,0"
+                <TextBlock Text="{Binding VisibleCountText}" Margin="10,0,0,0"
+                           Foreground="#888" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding CurrentNodeText}" Margin="16,0,0,0"
                            Foreground="#1565C0" FontWeight="Bold" VerticalAlignment="Center"/>
                 <TextBlock Text="{Binding EngineStateText}" Margin="16,0,0,0"
                            Foreground="#666" VerticalAlignment="Center"/>
