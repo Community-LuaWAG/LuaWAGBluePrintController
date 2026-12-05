@@ -24,7 +24,7 @@
                 重载、预检、提交、暂停恢复全部由引擎执行。
                 <LineBreak/>
                 引擎必须以
-                <Run FontFamily="Consolas">--control=&lt;引擎 debug 目录&gt;</Run>
+                <Run FontFamily="Consolas">--control=&lt;控制台目录&gt;</Run>
                 启动，并先启动引擎、再点击重载。
             </TextBlock>
         </Border>

@@ -85,13 +85,19 @@ public sealed class ReloadTabViewModel : ObservableObject
 
     public bool CanRestart => false;
 
-    /// <summary>挂接一个引擎 exe 的 debug 目录。</summary>
-    public void Attach(string debugDirectory)
+    /// <summary>
+    /// 挂接引擎 debug 目录（读状态）和控制目录（写命令）。
+    /// 生产环境控制目录 = 控制台 exe 所在目录；状态目录 = 引擎 debug。
+    /// </summary>
+    public void Attach(string debugDirectory, string? controlDirectory = null)
     {
         _debugDirectory = debugDirectory;
-        _commandPath = Path.Combine(debugDirectory, "command.txt");
+        string control = string.IsNullOrEmpty(controlDirectory)
+            ? AppContext.BaseDirectory
+            : controlDirectory;
+        _commandPath = Path.Combine(control, "command.txt");
         _statusPath = Path.Combine(debugDirectory, "reload_status.json");
-        _controlDirectoryText = debugDirectory;
+        _controlDirectoryText = control;
         _busy = false;
         _waitingForNewStatus = false;
         _lastReloadId = 0;
@@ -102,7 +108,7 @@ public sealed class ReloadTabViewModel : ObservableObject
         AlertText = string.Empty;
 
         PhaseText = "idle";
-        StatusText = "已挂接。先以 --control=<引擎 debug 目录> 启动引擎，再点“重载脚本”。";
+        StatusText = "已挂接。先以 --control=<控制台目录> 启动引擎，再点“重载脚本”。";
         MessageText = string.Empty;
         ErrorsText = string.Empty;
         ErrorSummaryText = string.Empty;

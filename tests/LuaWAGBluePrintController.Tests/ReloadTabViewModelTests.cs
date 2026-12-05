@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 
@@ -34,7 +34,7 @@ public sealed class ReloadTabViewModelTests
             """);
 
             var vm = new ReloadTabViewModel();
-            vm.Attach(dir);
+            vm.Attach(dir, dir);
             vm.SetExpectedSession(123);
             vm.Poll();
 
@@ -71,7 +71,7 @@ public sealed class ReloadTabViewModelTests
             File.WriteAllText(Path.Combine(dir, "reload_status.json"), status);
 
             var vm = new ReloadTabViewModel();
-            vm.Attach(dir);
+            vm.Attach(dir, dir);
             vm.SetExpectedSession(123);
             vm.Poll();
 
@@ -105,7 +105,7 @@ public sealed class ReloadTabViewModelTests
             File.WriteAllText(Path.Combine(dir, "reload_status.json"), oldStatus);
 
             var vm = new ReloadTabViewModel();
-            vm.Attach(dir);
+            vm.Attach(dir, dir);
             vm.SetExpectedSession(123);
             vm.SetEngineState(LivenessKind.Running);
             vm.Poll();
@@ -146,7 +146,7 @@ public sealed class ReloadTabViewModelTests
             """);
 
             var vm = new ReloadTabViewModel();
-            vm.Attach(dir);
+            vm.Attach(dir, dir);
             vm.SetExpectedSession(123);
             vm.Poll();
 
@@ -165,7 +165,7 @@ public sealed class ReloadTabViewModelTests
         try
         {
             var vm = new ReloadTabViewModel();
-            vm.Attach(dir);
+            vm.Attach(dir, dir);
             vm.SetEngineState(LivenessKind.Exited);
 
             Assert.False(vm.CanReload);
@@ -193,7 +193,7 @@ public sealed class ReloadTabViewModelTests
             """);
 
             var vm = new ReloadTabViewModel();
-            vm.Attach(dir);
+            vm.Attach(dir, dir);
             vm.SetExpectedSession(123);
             vm.SetEngineState(LivenessKind.Running);
             vm.Poll();
@@ -215,7 +215,7 @@ public sealed class ReloadTabViewModelTests
         try
         {
             var vm = new ReloadTabViewModel();
-            vm.Attach(dir);
+            vm.Attach(dir, dir);
             vm.SetEngineState(LivenessKind.Stuck);
 
             Assert.True(vm.CanReload);
@@ -234,3 +234,4 @@ public sealed class ReloadTabViewModelTests
         return dir;
     }
 }
+
