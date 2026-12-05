@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Threading;
 
 using LuaWAGBluePrintController.ViewModels;
@@ -29,7 +31,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         _settings = AppSettings.Load();
-        _vm = new MainViewModel(_settings);
+        ThemeManager.Apply(_settings.Theme);
+        _vm = new MainViewModel(_settings, TryApplyTheme);
 
         InitializeComponent();
 
@@ -48,7 +51,7 @@ public partial class MainWindow : Window
             _settings.TrySave();
         };
         _tabs["Node"] = nodeView;
-        _tabs["Settings"] = new SettingsView();
+        _tabs["Settings"] = new SettingsView { DataContext = _vm.OptionsTab };
         _viewsReady = true;
 
         TabContent.Content = _tabs["Error"];
@@ -59,6 +62,8 @@ public partial class MainWindow : Window
             Interval = TimeSpan.FromMilliseconds(MainViewModel.PollIntervalMs),
         };
         _timer.Tick += (_, _) => Poll();
+
+        ThemeManager.ThemeChanged += (_, _) => ApplyWindowTheme();
 
         if (!string.IsNullOrWhiteSpace(_settings.InspectorPath))
         {
@@ -76,6 +81,43 @@ public partial class MainWindow : Window
             EngineBox.Text = _settings.EnginePath;
             _vm.SetStatus("引擎位置已失效，请重新选择。");
         }
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ApplyWindowTheme();
+    }
+
+    private void ApplyWindowTheme()
+    {
+        IntPtr handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        int dark = ThemeManager.Current == AppTheme.Dark ? 1 : 0;
+        if (DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int)) != 0)
+        {
+            // Windows 10 的旧属性号。
+            _ = DwmSetWindowAttribute(handle, 19, ref dark, sizeof(int));
+        }
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(
+        IntPtr hwnd, int attribute, ref int value, int size);
+
+    private bool TryApplyTheme(AppTheme theme)
+    {
+        if (!_settings.TrySaveTheme(theme))
+        {
+            return false;
+        }
+
+        ThemeManager.Apply(theme);
+        return true;
     }
 
     private void OnNavChecked(object sender, RoutedEventArgs e)

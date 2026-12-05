@@ -1,0 +1,45 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#1E1E1E"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#252526"/>
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#2D2D30"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#3F3F46"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E8E8E8"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#C0C0C0"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#A0A0A0"/>
+    <SolidColorBrush x:Key="TextFaintBrush" Color="#808080"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#4FC3F7"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1F3A4A"/>
+    <SolidColorBrush x:Key="HoverBrush" Color="#2A2A2E"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#E8A33D"/>
+    <SolidColorBrush x:Key="WarningStrongBrush" Color="#F0B45A"/>
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="#3A2A18"/>
+    <SolidColorBrush x:Key="ErrorBrush" Color="#FF7B72"/>
+    <SolidColorBrush x:Key="ErrorStrongBrush" Color="#FF9B95"/>
+    <SolidColorBrush x:Key="ErrorSoftBrush" Color="#3A1F1F"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#81C784"/>
+    <SolidColorBrush x:Key="GridMinorBrush" Color="#333337"/>
+    <SolidColorBrush x:Key="GridMajorBrush" Color="#44444A"/>
+    <SolidColorBrush x:Key="AxisBrush" Color="#66666E"/>
+    <SolidColorBrush x:Key="CurveBrush" Color="#4FC3F7"/>
+    <SolidColorBrush x:Key="TooltipBackgroundBrush" Color="#F0202020"/>
+    <SolidColorBrush x:Key="TooltipBorderBrush" Color="#55555E"/>
+    <SolidColorBrush x:Key="SelectionBackgroundBrush" Color="#2A3F52"/>
+    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#333338"/>
+    <SolidColorBrush x:Key="ButtonHoverBrush" Color="#3D3D44"/>
+    <SolidColorBrush x:Key="InputBackgroundBrush" Color="#2A2A2E"/>
+    <SolidColorBrush x:Key="HeaderBackgroundBrush" Color="#303036"/>
+    <SolidColorBrush x:Key="LightSeriesBrush" Color="#64B5F6"/>
+    <SolidColorBrush x:Key="CommitSeriesBrush" Color="#FFB74D"/>
+    <SolidColorBrush x:Key="FillSeriesBrush" Color="#CE93D8"/>
+
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#252526"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#E8E8E8"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#333338"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#E8E8E8"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#2A3F52"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#E8E8E8"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.GrayTextBrushKey}" Color="#A0A0A0"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlDarkBrushKey}" Color="#3F3F46"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightBrushKey}" Color="#333337"/>
+</ResourceDictionary>

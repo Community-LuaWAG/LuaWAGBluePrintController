@@ -49,11 +49,12 @@ internal sealed class MainViewModel : ObservableObject
     private string _degradedNote = string.Empty;
     private DateTime _nextFallbackScanUtc = DateTime.MinValue;
 
-    public MainViewModel(AppSettings settings)
+    public MainViewModel(AppSettings settings, Func<AppTheme, bool>? applyTheme = null)
     {
         _settings = settings;
         PerformanceTab.ConfigureDisplay(
             settings.PerfWindowSeconds, settings.PerfYAxisMode, TrySavePerformance);
+        OptionsTab = new OptionsTabViewModel(settings.Theme, applyTheme ?? (_ => true));
     }
 
     public ErrorTabViewModel ErrorTab { get; } = new();
@@ -63,6 +64,7 @@ internal sealed class MainViewModel : ObservableObject
     public LightingTabViewModel LightingTab { get; } = new();
     public ReloadTabViewModel ReloadTab { get; } = new();
     public NodeTabViewModel NodeTab { get; } = new();
+    public OptionsTabViewModel OptionsTab { get; }
 
     public string EnginePath { get; private set; } = string.Empty;
     public string DebugDirectory => _debugDirectory;

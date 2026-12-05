@@ -30,6 +30,9 @@ internal sealed class AppSettings
     /// <summary>性能曲线纵轴；缺省/非法值回退线性。</summary>
     public PerfYAxis PerfYAxisMode { get; set; } = PerfYAxis.Linear;
 
+    /// <summary>界面配色；缺省/非法值回退浅色。</summary>
+    public AppTheme Theme { get; set; } = AppTheme.Light;
+
     private static string PathOf()
     {
         return Path.Combine(AppContext.BaseDirectory, "settings.json");
@@ -75,6 +78,12 @@ internal sealed class AppSettings
                         _ => PerfYAxis.Linear,
                     };
                 }
+                if (doc.RootElement.TryGetProperty("theme", out JsonElement theme) &&
+                    theme.ValueKind == JsonValueKind.String &&
+                    string.Equals(theme.GetString(), "dark", StringComparison.OrdinalIgnoreCase))
+                {
+                    loaded.Theme = AppTheme.Dark;
+                }
                 return loaded;
             }
         }
@@ -98,6 +107,8 @@ internal sealed class AppSettings
                           + PerfWindowSeconds.ToString(CultureInfo.InvariantCulture)
                           + ",\"perf_y_axis\":"
                           + JsonSerializer.Serialize(AxisSaveName(PerfYAxisMode))
+                          + ",\"theme\":"
+                          + JsonSerializer.Serialize(Theme == AppTheme.Dark ? "dark" : "light")
                           + "}\n";
             File.WriteAllText(PathOf(), json);
             return true;
@@ -114,6 +125,38 @@ internal sealed class AppSettings
         PerfYAxis.Log => "log",
         _ => "linear",
     };
+
+    /// <summary>只改主题，保留其他字段。</summary>
+    public bool TrySaveTheme(AppTheme theme)
+    {
+        try
+        {
+            string path = PathOf();
+            JsonObject root;
+            if (File.Exists(path))
+            {
+                if (JsonNode.Parse(File.ReadAllText(path)) is not JsonObject existing)
+                {
+                    return false;
+                }
+                root = existing;
+            }
+            else
+            {
+                root = new JsonObject();
+            }
+
+            root["version"] = 1;
+            root["theme"] = theme == AppTheme.Dark ? "dark" : "light";
+            File.WriteAllText(path, root.ToJsonString() + "\n");
+            Theme = theme;
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// 性能页抽屉专用：只改性能显示设置，保留 engine_path / inspector_path。
