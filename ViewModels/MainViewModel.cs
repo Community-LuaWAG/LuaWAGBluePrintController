@@ -89,7 +89,7 @@ internal sealed class MainViewModel : ObservableObject
     public string CrashNote => ErrorTab.CrashNote;
     public string LastWordsText => ErrorTab.LastWordsText;
     public bool HasLastWords => ErrorTab.HasLastWords;
-    public IEnumerable<ErrorRowView> Errors => ErrorTab.Items;
+    public IEnumerable<ErrorRowViewModel> Errors => ErrorTab.Items;
     public int ErrorsVersion => ErrorTab.Version;
     public IEnumerable<PoolRowViewModel> Pools => ContainerTab.Pools;
     public int PoolsVersion => ContainerTab.Version;
@@ -145,6 +145,7 @@ internal sealed class MainViewModel : ObservableObject
 
         ErrorTab.CrashNote = string.Empty;
         ErrorTab.Clear();
+        ErrorTab.LoadHistoricalTerminate(Path.Combine(_debugDirectory, "errors.jsonl"));
         ContainerTab.Clear();
         PerformanceTab.Clear();
         ValidationTab.DebugDirectory = _debugDirectory;
@@ -245,6 +246,7 @@ internal sealed class MainViewModel : ObservableObject
         }
 
         ContainerTab.Refresh(File.Exists(Path.Combine(_debugDirectory, "pool_log.jsonl")));
+        ErrorTab.Refresh(File.Exists(Path.Combine(_debugDirectory, "errors.jsonl")));
         PerformanceTab.Refresh();
         NodeTab.RefreshCurrentNode();
         ReloadTab.Poll();
@@ -320,16 +322,13 @@ internal sealed class MainViewModel : ObservableObject
 
     private void BeginSession(SessionInfo session)
     {
-        // 新会话开始：上一次的遗言留一句在错误页。
+        // 新会话开始：当前会话内的 terminate 优先；
+        // 否则保留启动时从历史文件扫出的“上一次 terminate”横幅。
         if (ErrorTab.HadTerminate)
         {
             ErrorTab.CrashNote =
                 $"上一次会话以 terminate 结束：{FormatTime(ErrorTab.LastTerminateAt)}  "
                 + ErrorTab.LastTerminateSentence;
-        }
-        else
-        {
-            ErrorTab.CrashNote = string.Empty;
         }
 
         _session = session;
