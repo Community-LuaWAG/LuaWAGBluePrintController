@@ -38,6 +38,8 @@
             <TextBlock Text="阶段：" VerticalAlignment="Center" Margin="20,0,4,0"/>
             <TextBlock Text="{Binding PhaseText}" VerticalAlignment="Center"
                        FontFamily="Consolas"/>
+            <TextBlock Text="{Binding EngineStateText}" Foreground="#666"
+                       VerticalAlignment="Center" Margin="16,0,0,0"/>
         </StackPanel>
 
         <Grid Grid.Row="3" Margin="0,0,0,10">
@@ -56,6 +58,9 @@
                 Background="#FAFAFA" Padding="12">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
+                    <TextBlock Text="{Binding AlertText}" Foreground="#C33"
+                               FontWeight="SemiBold" TextWrapping="Wrap"
+                               Margin="0,0,0,8"/>
                     <TextBlock Text="{Binding ReloadMetaText}" Foreground="#777"
                                FontFamily="Consolas" TextWrapping="Wrap"
                                Margin="0,0,0,8"/>
