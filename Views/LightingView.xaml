@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:LuaWAGBluePrintController.Views">
     <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ContentControl}}">
+    <TabControl Margin="8" BorderThickness="0" Background="Transparent">
+    <TabItem Header="概览">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -150,5 +152,15 @@
             </Border>
         </Grid>
     </Grid>
+    </TabItem>
+
+    <TabItem Header="逐灯">
+        <TextBlock Text="逐灯表格（P0 施工中）" Margin="16" Foreground="#888"/>
+    </TabItem>
+
+    <TabItem Header="事件">
+        <TextBlock Text="光照事件（P0 施工中）" Margin="16" Foreground="#888"/>
+    </TabItem>
+    </TabControl>
     </Grid>
 </UserControl>
