@@ -131,19 +131,63 @@
                         <TextBlock Text="{Binding Selected.Sentence}" TextWrapping="Wrap"
                                    FontWeight="Bold" Margin="0,0,0,8"/>
                         <TextBlock Text="{Binding Selected.LevelCode, StringFormat='级别：{0}'}"/>
+                        <TextBlock Text="{Binding Selected.Code, StringFormat='code：{0}'}"
+                                   TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Selected.Cls, StringFormat='class：{0}'}"/>
+                        <TextBlock Text="{Binding Selected.Hook, StringFormat='hook：{0}'}"/>
+                        <TextBlock Text="{Binding Selected.Phase, StringFormat='phase：{0}'}"/>
+
+                        <TextBlock Text="实际抛错点" FontWeight="Bold" Margin="0,8,0,2"/>
+                        <TextBlock Text="{Binding Selected.ActualLocation}" TextWrapping="Wrap"
+                                   Foreground="#666"/>
+                        <TextBlock Text="{Binding Selected.SourceLine}" FontFamily="Consolas"
+                                   TextWrapping="Wrap" Foreground="#666"/>
+
+                        <TextBlock Text="你写的代码" FontWeight="Bold" Margin="0,8,0,2"/>
+                        <TextBlock Text="{Binding Selected.UserLocation}" TextWrapping="Wrap"
+                                   Foreground="#1565C0"/>
+                        <TextBlock Text="{Binding Selected.UserSourceLine}" FontFamily="Consolas"
+                                   TextWrapping="Wrap" Foreground="#1565C0"/>
+
+                        <TextBlock Text="引擎判定" FontWeight="Bold" Margin="0,8,0,2"/>
                         <TextBlock Text="{Binding Selected.Where, StringFormat='where：{0}'}"
                                    TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Selected.Got, StringFormat='got：{0}'}"
                                    TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Selected.Want, StringFormat='want：{0}'}"
                                    TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding Selected.Location, StringFormat='位置：{0}'}"
-                                   TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Selected.Frame, StringFormat='frame：{0}'}"/>
                         <TextBlock Text="{Binding Selected.CountText, StringFormat='次数：{0}'}"/>
                         <TextBlock Text="{Binding Selected.FirstTimeText, StringFormat='首次：{0}'}"/>
                         <TextBlock Text="{Binding Selected.LastTimeText, StringFormat='末次：{0}'}"/>
+
+                        <TextBlock Text="调用栈" FontWeight="Bold" Margin="0,8,0,2"/>
+                        <ItemsControl ItemsSource="{Binding Selected.Stack}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,4">
+                                        <TextBlock Text="{Binding Location}" FontFamily="Consolas"
+                                                   TextWrapping="Wrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="#666"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsProject}" Value="True">
+                                                            <Setter Property="Foreground" Value="#1565C0"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Func}" Foreground="#888" FontSize="11"/>
+                                        <TextBlock Text="{Binding LayerText}" Foreground="#999" FontSize="11"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="调用栈已截断" Foreground="#B36B00"
+                                   Visibility="{Binding Selected.StackTruncated, Converter={StaticResource BoolToVis}}"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

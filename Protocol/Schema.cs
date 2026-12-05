@@ -95,6 +95,16 @@ public static class Schema
         // 【2026-11-18 新增】只在"文件在安装根之外"时出现（V3 §4.2.2）：
         //   出现时 file 只写 basename，绝不写绝对路径。
         new("external", FieldKind.Bool, Optional: true),
+        // V3 §17：错误现场可选字段。
+        new("code", FieldKind.String, Optional: true),
+        new("hook", FieldKind.String, Optional: true),
+        new("phase", FieldKind.String, Optional: true),
+        new("source_line", FieldKind.String, Optional: true),
+        new("user_file", FieldKind.String, Optional: true),
+        new("user_line", FieldKind.Int32OrNull, Optional: true),
+        new("user_source_line", FieldKind.String, Optional: true),
+        new("stack", FieldKind.Array, Optional: true),
+        new("stack_truncated", FieldKind.Bool, Optional: true),
         new("sentence", FieldKind.String),
     };
 

@@ -142,6 +142,44 @@ public static class RowParser
                 line = n;
             }
 
+            int? userLine = null;
+            if (root.TryGetProperty("user_line", out JsonElement ul) &&
+                ul.ValueKind == JsonValueKind.Number && ul.TryGetInt32(out int un))
+            {
+                userLine = un;
+            }
+
+            var stack = new List<ErrorStackFrame>();
+            if (root.TryGetProperty("stack", out JsonElement stackElement) &&
+                stackElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement frame in stackElement.EnumerateArray())
+                {
+                    if (frame.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    int? frameLine = null;
+                    if (frame.TryGetProperty("line", out JsonElement fl) &&
+                        fl.ValueKind == JsonValueKind.Number && fl.TryGetInt32(out int fn))
+                    {
+                        frameLine = fn > 0 ? fn : null;
+                    }
+
+                    bool external = frame.TryGetProperty("external", out JsonElement ex) &&
+                                    ex.ValueKind == JsonValueKind.True;
+
+                    stack.Add(new ErrorStackFrame(
+                        GetString(frame, "file"),
+                        frameLine,
+                        GetString(frame, "func"),
+                        GetString(frame, "what"),
+                        GetString(frame, "layer"),
+                        external));
+                }
+            }
+
             row = new ErrorRow(
                 session,
                 GetString(root, "level"),
@@ -153,7 +191,17 @@ public static class RowParser
                 line,
                 GetString(root, "sentence"),
                 GetInt64(root, "t"),
-                GetInt64(root, "frame"));
+                GetInt64(root, "frame"),
+                GetString(root, "code"),
+                GetString(root, "hook"),
+                GetString(root, "phase"),
+                GetString(root, "source_line"),
+                GetString(root, "user_file"),
+                userLine,
+                GetString(root, "user_source_line"),
+                stack,
+                root.TryGetProperty("stack_truncated", out JsonElement st) &&
+                    st.ValueKind == JsonValueKind.True);
             return true;
         }
     }

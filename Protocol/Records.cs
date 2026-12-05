@@ -23,13 +23,26 @@ public sealed record PerfSample(
     int Version, long Session, long T, long Frame,
     double TargetFps, int Containers, int DrawCalls, double FrameMs);
 
+/// <summary>`errors.jsonl` 的一帧调用栈（V3 §16/§17）。</summary>
+public sealed record ErrorStackFrame(
+    string File, int? Line, string Func, string What, string Layer, bool External);
+
 /// <summary>`errors.jsonl` 的一行。</summary>
 ///
 /// 【`Session` 为什么在这里】监视要按会话过滤（§5.5.1），而过滤发生在**解析之后**。
 public sealed record ErrorRow(
     long Session,
     string Level, string Cls, string Where, string Got, string Want,
-    string? File, int? Line, string Sentence, long T, long Frame)
+    string? File, int? Line, string Sentence, long T, long Frame,
+    string Code = "",
+    string Hook = "",
+    string Phase = "",
+    string SourceLine = "",
+    string UserFile = "",
+    int? UserLine = null,
+    string UserSourceLine = "",
+    List<ErrorStackFrame>? Stack = null,
+    bool StackTruncated = false)
 {
     /// <summary>是不是 L4 遗言那一行（§7.3）。</summary>
     public bool IsTerminate => Level == "terminate";
