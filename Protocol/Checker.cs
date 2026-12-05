@@ -164,6 +164,15 @@ public static class Checker
                 result.ReportError(file, 1, message);
             }
 
+            if (root.TryGetProperty("light", out JsonElement light) &&
+                light.ValueKind == JsonValueKind.Object)
+            {
+                foreach (string message in Schema.ValidateObject(light, Schema.SessionLight))
+                {
+                    result.ReportError(file, 1, "light." + message);
+                }
+            }
+
             if (root.ValueKind != JsonValueKind.Object)
             {
                 return;

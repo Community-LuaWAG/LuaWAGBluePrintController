@@ -22,6 +22,22 @@ public sealed class CheckerTests
     }
 
     [Fact]
+    public void SessionLightBudgetIsPartOfTheSchema()
+    {
+        WithDir(dir =>
+        {
+            WriteSession(dir, includeLight: true);
+            WritePerf(dir);
+
+            CheckResult result = Checker.Run(dir);
+
+            Assert.Equal(0, result.ErrorCount);
+            Assert.DoesNotContain(result.Issues,
+                issue => issue.Message.Contains("light"));
+        });
+    }
+
+    [Fact]
     public void TimeBeforeStartedAtIsOnlyAWarning()
     {
         WithDir(dir =>
@@ -152,11 +168,16 @@ public sealed class CheckerTests
         string dir,
         long startedAt = 1000,
         string project = "Luminosa",
-        string engine = "0.2.0")
+        string engine = "0.2.0",
+        bool includeLight = false)
     {
+        string light = includeLight
+            ? ",\"light\":{\"cap\":4096,\"bands\":64,\"fill_k\":32}"
+            : string.Empty;
         File.WriteAllText(Path.Combine(dir, "session.json"),
             "{\"version\":1,\"pid\":1,\"started_at\":" + startedAt
-            + ",\"project\":\"" + project + "\",\"engine\":\"" + engine + "\"}\n");
+            + ",\"project\":\"" + project + "\",\"engine\":\"" + engine + "\""
+            + light + "}\n");
     }
 
     private static void WritePerf(string dir, long t = 1001, long frame = 0)

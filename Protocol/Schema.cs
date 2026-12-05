@@ -41,6 +41,16 @@ public static class Schema
         new("started_at", FieldKind.Int64),
         new("project", FieldKind.String),
         new("engine", FieldKind.String),
+        // 0.2.0 起引擎附带光照资源上限；旧会话没有，按可选处理。
+        new("light", FieldKind.Object, Optional: true),
+    };
+
+    /// <summary>`session.json.light` 的光照容量字段。</summary>
+    public static readonly FieldSpec[] SessionLight =
+    {
+        new("cap", FieldKind.Int32),
+        new("bands", FieldKind.Int32),
+        new("fill_k", FieldKind.Int32),
     };
 
     /// <summary>`perf_log.jsonl` 的每一行（§4.4）。</summary>
