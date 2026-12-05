@@ -69,11 +69,33 @@
                                TextWrapping="Wrap" Margin="0,0,0,8"/>
                     <TextBlock Text="{Binding MessageText}" Foreground="#333"
                                TextWrapping="Wrap" Margin="0,0,0,8"/>
-                    <TextBlock Text="{Binding ErrorSummaryText}" Foreground="#777"
-                               FontSize="12"/>
-                    <TextBlock Text="{Binding ErrorsText}" FontFamily="Consolas"
-                               Foreground="#A33" TextWrapping="Wrap"
-                               Margin="0,4,0,10"/>
+                    <Grid Margin="0,2,0,10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding ErrorSummaryText}" Foreground="#777"
+                                       FontSize="12" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Content="{Binding ErrorToggleText}"
+                                    Command="{Binding ToggleErrorsCommand}"
+                                    Padding="8,2" FontSize="11"
+                                    Visibility="{Binding CanExpandErrors, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding VisibleErrors}"
+                                  AutoGenerateColumns="False" IsReadOnly="True"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  MaxHeight="260" MinHeight="60">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="路径" Binding="{Binding Path}" Width="2*"/>
+                                <DataGridTextColumn Header="消息" Binding="{Binding Message}" Width="3*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                     <TextBlock Text="状态：idle → preflight → rejected / ready → committing → committed / runtime_failed"
                                FontFamily="Consolas" Foreground="#999"
                                TextWrapping="Wrap"/>
