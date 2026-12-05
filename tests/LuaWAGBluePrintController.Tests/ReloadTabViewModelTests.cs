@@ -107,6 +107,7 @@ public sealed class ReloadTabViewModelTests
             var vm = new ReloadTabViewModel();
             vm.Attach(dir);
             vm.SetExpectedSession(123);
+            vm.SetEngineState(LivenessKind.Running);
             vm.Poll();
             Assert.Equal("committed", vm.PhaseText);
 
@@ -150,6 +151,75 @@ public sealed class ReloadTabViewModelTests
             vm.Poll();
 
             Assert.Equal("idle", vm.PhaseText);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ExitedEngineDisablesReloadAndShowsAlert()
+    {
+        string dir = TempDir();
+        try
+        {
+            var vm = new ReloadTabViewModel();
+            vm.Attach(dir);
+            vm.SetEngineState(LivenessKind.Exited);
+
+            Assert.False(vm.CanReload);
+            Assert.Contains("已退出/失联", vm.AlertText);
+
+            vm.SetEngineState(LivenessKind.Running);
+            Assert.True(vm.CanReload);
+            Assert.Equal(string.Empty, vm.AlertText);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CommittingWithoutFreshStatusShowsStuckWarning()
+    {
+        string dir = TempDir();
+        try
+        {
+            long old = DateTimeOffset.UtcNow.AddSeconds(-6).ToUnixTimeMilliseconds();
+            File.WriteAllText(Path.Combine(dir, "reload_status.json"), $$"""
+            {"reload_id":30,"scope":"scripts","phase":"committing","t":{{old}},"message":"","errors":[],"total_errors":0,"truncated":false,"old_state_usable":false,"session":"123"}
+            """);
+
+            var vm = new ReloadTabViewModel();
+            vm.Attach(dir);
+            vm.SetExpectedSession(123);
+            vm.SetEngineState(LivenessKind.Running);
+            vm.Poll();
+
+            Assert.Equal("committing", vm.PhaseText);
+            Assert.Contains("可能卡住", vm.AlertText);
+            Assert.False(vm.CanReload);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void StuckEngineStillAllowsReloadWithWarning()
+    {
+        string dir = TempDir();
+        try
+        {
+            var vm = new ReloadTabViewModel();
+            vm.Attach(dir);
+            vm.SetEngineState(LivenessKind.Stuck);
+
+            Assert.True(vm.CanReload);
+            Assert.Contains("仍可尝试重载", vm.AlertText);
         }
         finally
         {

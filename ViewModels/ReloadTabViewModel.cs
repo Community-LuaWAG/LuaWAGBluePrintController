@@ -19,6 +19,7 @@ public sealed class ReloadTabViewModel : ObservableObject
 {
     private const int DefaultErrorLimit = 20;
     private const int MaxErrorLimit = 64;
+    private const double CommittingStuckSeconds = 5.0;
 
     private string _debugDirectory = string.Empty;
     private string _commandPath = string.Empty;
@@ -40,6 +41,9 @@ public sealed class ReloadTabViewModel : ObservableObject
         Array.Empty<ReloadErrorViewModel>();
     private bool _errorsExpanded;
     private string _errorToggleText = "显示全部";
+    private LivenessKind _engineLiveness = LivenessKind.Unknown;
+    private string _engineStateText = "引擎未连接";
+    private string _alertText = string.Empty;
 
     private long _lastReloadId;
     private long _requestedAt;
@@ -70,8 +74,15 @@ public sealed class ReloadTabViewModel : ObservableObject
     public bool CanExpandErrors => _allErrors.Count > DefaultErrorLimit;
     public bool IsErrorsExpanded => _errorsExpanded;
     public string ErrorToggleText { get => _errorToggleText; private set => Set(ref _errorToggleText, value); }
+    public string EngineStateText { get => _engineStateText; private set => Set(ref _engineStateText, value); }
+    public string AlertText { get => _alertText; private set => Set(ref _alertText, value); }
+    public bool HasAlert => _alertText.Length > 0;
 
-    public bool CanReload => !_busy && !string.IsNullOrEmpty(_commandPath);
+    public bool CanReload =>
+        !_busy &&
+        !string.IsNullOrEmpty(_commandPath) &&
+        _engineLiveness is LivenessKind.Running or LivenessKind.Stuck;
+
     public bool CanRestart => false;
 
     /// <summary>挂接一个引擎 exe 的 debug 目录。</summary>
@@ -86,6 +97,9 @@ public sealed class ReloadTabViewModel : ObservableObject
         _lastReloadId = 0;
         _requestedAt = 0;
         _statusT = 0;
+        _engineLiveness = LivenessKind.Unknown;
+        EngineStateText = "引擎未连接";
+        AlertText = string.Empty;
 
         PhaseText = "idle";
         StatusText = "已挂接。先以 --control=<引擎 debug 目录> 启动引擎，再点“重载脚本”。";
@@ -112,6 +126,50 @@ public sealed class ReloadTabViewModel : ObservableObject
     public void SetExpectedSession(long session)
     {
         _expectedSession = session;
+    }
+
+    /// <summary>由 MainViewModel 的 liveness 驱动；Exited/Unknown 禁用重载。</summary>
+    public void SetEngineState(LivenessKind liveness)
+    {
+        _engineLiveness = liveness;
+        EngineStateText = liveness switch
+        {
+            LivenessKind.Running => "引擎运行中",
+            LivenessKind.Stuck => "引擎无响应（可能暂停）",
+            LivenessKind.Exited => "引擎已退出/失联",
+            _ => "引擎未连接",
+        };
+        UpdateWatch();
+        ReloadCommand.RaiseCanExecuteChanged();
+    }
+
+    private void UpdateWatch()
+    {
+        string alert = string.Empty;
+        if (_engineLiveness == LivenessKind.Exited)
+        {
+            alert = "引擎已退出/失联；不能发起重载。";
+        }
+        else if (_engineLiveness == LivenessKind.Unknown)
+        {
+            alert = "引擎未连接；不能发起重载。";
+        }
+        else if (PhaseText == "committing" && _statusT > 0)
+        {
+            double age = Math.Max(0,
+                (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - _statusT) / 1000.0);
+            if (age >= CommittingStuckSeconds)
+            {
+                alert = $"提交已 {age:F1} 秒没有更新，可能卡住；控制台不会杀进程。";
+            }
+        }
+        else if (_engineLiveness == LivenessKind.Stuck)
+        {
+            alert = "引擎无响应（可能暂停）；仍可尝试重载。";
+        }
+
+        AlertText = alert;
+        OnPropertyChanged(nameof(HasAlert));
     }
 
     /// <summary>每轮轮询读取一次状态文件。</summary>
@@ -231,6 +289,7 @@ public sealed class ReloadTabViewModel : ObservableObject
 
             _busy = phase is "preflight" or "committing";
             StatusText = PhaseMessage(phase, oldUsable);
+            UpdateWatch();
             ReloadCommand.RaiseCanExecuteChanged();
         }
         catch (Exception)
