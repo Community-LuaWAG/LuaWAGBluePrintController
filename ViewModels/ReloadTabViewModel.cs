@@ -250,8 +250,13 @@ public sealed class ReloadTabViewModel : ObservableObject
                 }
             }
 
+            string phaseMessage = PhaseMessage(phase, oldUsable);
             PhaseText = phase;
-            MessageText = message;
+            // phase 标准文案已经覆盖 message 时不再重复显示同一句。
+            MessageText = string.Equals(message.Trim(), phaseMessage.Trim(),
+                                        StringComparison.Ordinal)
+                ? string.Empty
+                : message;
             ErrorsText = errors.ToString();
             int displayed = _allErrors.Count;
             if (totalErrors <= 0)
@@ -294,7 +299,7 @@ public sealed class ReloadTabViewModel : ObservableObject
                 + $"状态 {FormatTime(statusT)}（{age.TotalSeconds:F1} 秒前）";
 
             _busy = phase is "preflight" or "committing";
-            StatusText = PhaseMessage(phase, oldUsable);
+            StatusText = phaseMessage;
             UpdateWatch();
             ReloadCommand.RaiseCanExecuteChanged();
         }

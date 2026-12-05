@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 
@@ -85,6 +85,31 @@ public sealed class ReloadTabViewModelTests
 
             vm.ToggleErrorsCommand.Execute(null);
             Assert.Equal(20, vm.VisibleErrors.Count);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void StatusMessageEqualPhaseTextIsNotShownTwice()
+    {
+        string dir = TempDir();
+        try
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            File.WriteAllText(Path.Combine(dir, "reload_status.json"), $$"""
+            {"reload_id":14,"scope":"scripts","phase":"committed","t":{{now}},"message":"已提交；运行时错误见错误面板","errors":[],"total_errors":0,"truncated":false,"old_state_usable":false,"session":"123"}
+            """);
+
+            var vm = new ReloadTabViewModel();
+            vm.Attach(dir, dir);
+            vm.SetExpectedSession(123);
+            vm.Poll();
+
+            Assert.Equal("已提交；运行时错误见错误面板", vm.StatusText);
+            Assert.Equal(string.Empty, vm.MessageText);
         }
         finally
         {
