@@ -70,8 +70,18 @@ public sealed class ErrorTabViewModel : ObservableObject
     public ErrorRowViewModel? Selected
     {
         get => _selected;
-        set => Set(ref _selected, value);
+        set
+        {
+            if (Set(ref _selected, value))
+            {
+                OnPropertyChanged(nameof(HasSelection));
+                OnPropertyChanged(nameof(NoSelection));
+            }
+        }
     }
+
+    public bool HasSelection => Selected is not null;
+    public bool NoSelection => Selected is null;
 
     public string CrashNote
     {
