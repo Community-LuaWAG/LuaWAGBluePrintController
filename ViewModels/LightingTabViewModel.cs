@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 
@@ -19,7 +20,7 @@ public sealed class LightingTabViewModel : ObservableObject
     private const int HistorySeconds = 120;
 
     private readonly Queue<PerfSample> _history = new();
-    private readonly List<LightEventViewModel> _events = new();
+    private readonly ObservableCollection<LightEventViewModel> _events = new();
     private ActiveEvent? _activeLights;
     private ActiveEvent? _activeCommits;
     private ActiveEvent? _activeFill;
@@ -46,7 +47,7 @@ public sealed class LightingTabViewModel : ObservableObject
 
     public event EventHandler? ChartChanged;
 
-    public IReadOnlyList<LightEventViewModel> Events => _events;
+    public ObservableCollection<LightEventViewModel> Events => _events;
     public bool HasEvents => _events.Count > 0;
 
     public LightChartFrame ChartFrame => _chartFrame;
