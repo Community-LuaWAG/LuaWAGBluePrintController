@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -9,8 +10,8 @@ namespace LuaWAGBluePrintController.ViewModels;
 /// 热重载页：只负责注入 `reload scripts` 命令、读取 `reload_status.json`。
 ///
 /// 【边界】按钮不直接调用引擎；重载、预检、提交、回滚全部归引擎。
-/// 【命令目录】默认是引擎 exe 同级的 `debug/`。
-///   引擎必须用 `--control=<这个目录>` 启动，否则命令文件不会被消费。
+/// 【P0】消费 reload_id / scope / t / session / progress / total_errors / truncated。
+///   点击后只接受本次请求的状态，避免把上一次 committed 当成新请求。
 /// </summary>
 public sealed class ReloadTabViewModel : ObservableObject
 {
@@ -22,8 +23,19 @@ public sealed class ReloadTabViewModel : ObservableObject
     private string _statusText = "选择一个引擎 exe。";
     private string _messageText = string.Empty;
     private string _errorsText = string.Empty;
+    private string _errorSummaryText = string.Empty;
     private string _controlDirectoryText = string.Empty;
+    private string _reloadMetaText = "—";
+    private string _progressText = string.Empty;
+    private double _progressPercent;
+    private bool _hasProgress;
     private bool _busy;
+
+    private long _lastReloadId;
+    private long _requestedAt;
+    private long _expectedSession;
+    private long _statusT;
+    private bool _waitingForNewStatus;
 
     public ReloadTabViewModel()
     {
@@ -32,38 +44,18 @@ public sealed class ReloadTabViewModel : ObservableObject
 
     public RelayCommand ReloadCommand { get; }
 
-    public string PhaseText
-    {
-        get => _phaseText;
-        private set => Set(ref _phaseText, value);
-    }
-
-    public string StatusText
-    {
-        get => _statusText;
-        private set => Set(ref _statusText, value);
-    }
-
-    public string MessageText
-    {
-        get => _messageText;
-        private set => Set(ref _messageText, value);
-    }
-
-    public string ErrorsText
-    {
-        get => _errorsText;
-        private set => Set(ref _errorsText, value);
-    }
-
-    public string ControlDirectoryText
-    {
-        get => _controlDirectoryText;
-        private set => Set(ref _controlDirectoryText, value);
-    }
+    public string PhaseText { get => _phaseText; private set => Set(ref _phaseText, value); }
+    public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
+    public string MessageText { get => _messageText; private set => Set(ref _messageText, value); }
+    public string ErrorsText { get => _errorsText; private set => Set(ref _errorsText, value); }
+    public string ErrorSummaryText { get => _errorSummaryText; private set => Set(ref _errorSummaryText, value); }
+    public string ControlDirectoryText { get => _controlDirectoryText; private set => Set(ref _controlDirectoryText, value); }
+    public string ReloadMetaText { get => _reloadMetaText; private set => Set(ref _reloadMetaText, value); }
+    public string ProgressText { get => _progressText; private set => Set(ref _progressText, value); }
+    public double ProgressPercent { get => _progressPercent; private set => Set(ref _progressPercent, value); }
+    public bool HasProgress { get => _hasProgress; private set => Set(ref _hasProgress, value); }
 
     public bool CanReload => !_busy && !string.IsNullOrEmpty(_commandPath);
-
     public bool CanRestart => false;
 
     /// <summary>挂接一个引擎 exe 的 debug 目录。</summary>
@@ -74,13 +66,28 @@ public sealed class ReloadTabViewModel : ObservableObject
         _statusPath = Path.Combine(debugDirectory, "reload_status.json");
         _controlDirectoryText = debugDirectory;
         _busy = false;
+        _waitingForNewStatus = false;
+        _lastReloadId = 0;
+        _requestedAt = 0;
+        _statusT = 0;
 
         PhaseText = "idle";
         StatusText = "已挂接。先以 --control=<引擎 debug 目录> 启动引擎，再点“重载脚本”。";
         MessageText = string.Empty;
         ErrorsText = string.Empty;
+        ErrorSummaryText = string.Empty;
+        ReloadMetaText = "—";
+        ProgressText = string.Empty;
+        ProgressPercent = 0;
+        HasProgress = false;
         NotifyAll();
         ReloadCommand.RaiseCanExecuteChanged();
+    }
+
+    /// <summary>当前期望的会话 id；0 表示尚未确定。</summary>
+    public void SetExpectedSession(long session)
+    {
+        _expectedSession = session;
     }
 
     /// <summary>每轮轮询读取一次状态文件。</summary>
@@ -105,14 +112,40 @@ public sealed class ReloadTabViewModel : ObservableObject
                 return;
             }
 
+            long reloadId = GetInt64(root, "reload_id", 0);
+            long statusT = GetInt64(root, "t", 0);
+            string session = GetString(root, "session", string.Empty);
+
+            if (_expectedSession > 0 && session.Length > 0 &&
+                !string.Equals(session, _expectedSession.ToString(CultureInfo.InvariantCulture),
+                    StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (_waitingForNewStatus)
+            {
+                bool newerId = reloadId > _lastReloadId;
+                bool newerThanRequest = statusT >= _requestedAt;
+                if (!newerId && !newerThanRequest)
+                {
+                    return;
+                }
+                _waitingForNewStatus = false;
+            }
+
+            _lastReloadId = Math.Max(_lastReloadId, reloadId);
+            _statusT = statusT;
+
             string phase = GetString(root, "phase", "unknown");
+            string scope = GetString(root, "scope", "?");
             string message = GetString(root, "message", string.Empty);
             bool oldUsable = GetBool(root, "old_state_usable", true);
-
-            PhaseText = phase;
-            MessageText = message;
+            int totalErrors = GetInt32(root, "total_errors", 0);
+            bool truncated = GetBool(root, "truncated", false);
 
             var errors = new StringBuilder();
+            int displayed = 0;
             if (root.TryGetProperty("errors", out JsonElement arr) &&
                 arr.ValueKind == JsonValueKind.Array)
             {
@@ -125,15 +158,53 @@ public sealed class ReloadTabViewModel : ObservableObject
                     string path = GetString(e, "path", "?");
                     string error = GetString(e, "message", "?");
                     errors.Append(path).Append("：").Append(error).AppendLine();
+                    displayed++;
                 }
             }
+
+            PhaseText = phase;
+            MessageText = message;
             ErrorsText = errors.ToString();
+            if (totalErrors <= 0)
+            {
+                totalErrors = displayed;
+            }
+            ErrorSummaryText = totalErrors == 0
+                ? "无预检错误"
+                : $"共 {totalErrors} 条错误"
+                  + (truncated ? $"（仅显示前 {displayed} 条）" : string.Empty);
+
+            JsonElement progress = default;
+            bool showProgress = phase == "preflight" &&
+                root.TryGetProperty("progress", out progress) &&
+                progress.ValueKind == JsonValueKind.Object;
+            if (showProgress)
+            {
+                int checkedCount = GetInt32(progress, "checked", 0);
+                int total = GetInt32(progress, "total", 0);
+                ProgressText = $"已检查 {checkedCount} / {total}";
+                ProgressPercent = total > 0
+                    ? Math.Clamp(checkedCount * 100.0 / total, 0.0, 100.0)
+                    : 0.0;
+                HasProgress = true;
+            }
+            else
+            {
+                ProgressText = string.Empty;
+                ProgressPercent = 0;
+                HasProgress = false;
+            }
+
+            TimeSpan age = statusT > 0
+                ? TimeSpan.FromMilliseconds(Math.Max(0,
+                    DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - statusT))
+                : TimeSpan.Zero;
+            ReloadMetaText =
+                $"reload_id {reloadId}　scope {scope}　"
+                + $"状态 {FormatTime(statusT)}（{age.TotalSeconds:F1} 秒前）";
 
             _busy = phase is "preflight" or "committing";
-            string usable = oldUsable ? "旧状态仍在" : "旧状态不可用";
-            StatusText = string.IsNullOrEmpty(message)
-                ? $"阶段 {phase}　{usable}"
-                : $"{message}　{usable}";
+            StatusText = PhaseMessage(phase, oldUsable);
             ReloadCommand.RaiseCanExecuteChanged();
         }
         catch (Exception)
@@ -156,9 +227,15 @@ public sealed class ReloadTabViewModel : ObservableObject
             File.AppendAllText(_commandPath, "reload scripts\n",
                                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
             _busy = true;
+            _waitingForNewStatus = true;
+            _requestedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             PhaseText = "请求中";
             MessageText = string.Empty;
             ErrorsText = string.Empty;
+            ErrorSummaryText = string.Empty;
+            ProgressText = string.Empty;
+            ProgressPercent = 0;
+            HasProgress = false;
             StatusText = "已写入命令；等待引擎 preflight。";
             ReloadCommand.RaiseCanExecuteChanged();
         }
@@ -167,6 +244,26 @@ public sealed class ReloadTabViewModel : ObservableObject
             StatusText = "命令写入失败：" + ex.Message;
         }
     }
+
+    private static string PhaseMessage(string phase, bool oldUsable)
+    {
+        return phase switch
+        {
+            "preflight" => "预检中",
+            "rejected" => "预检失败，未重载；旧状态仍在运行",
+            "ready" => "预检通过，允许重载",
+            "committing" => "正在提交；旧状态已不可用",
+            "committed" => "已提交；运行时错误见错误面板",
+            "runtime_failed" => "提交失败；请重启引擎",
+            _ => oldUsable ? $"阶段 {phase}；旧状态仍在" : $"阶段 {phase}；旧状态不可用",
+        };
+    }
+
+    private static string FormatTime(long unixMs) =>
+        unixMs > 0
+            ? DateTimeOffset.FromUnixTimeMilliseconds(unixMs).LocalDateTime
+                .ToString("HH:mm:ss", CultureInfo.InvariantCulture)
+            : "—";
 
     private static string GetString(JsonElement obj, string name, string fallback)
     {
@@ -182,6 +279,22 @@ public sealed class ReloadTabViewModel : ObservableObject
                (value.ValueKind == JsonValueKind.True ||
                 value.ValueKind == JsonValueKind.False)
             ? value.GetBoolean()
+            : fallback;
+    }
+
+    private static int GetInt32(JsonElement obj, string name, int fallback)
+    {
+        return obj.TryGetProperty(name, out JsonElement value) &&
+               value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int n)
+            ? n
+            : fallback;
+    }
+
+    private static long GetInt64(JsonElement obj, string name, long fallback)
+    {
+        return obj.TryGetProperty(name, out JsonElement value) &&
+               value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long n)
+            ? n
             : fallback;
     }
 }

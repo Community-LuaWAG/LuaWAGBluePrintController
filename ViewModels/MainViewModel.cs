@@ -393,6 +393,7 @@ internal sealed class MainViewModel : ObservableObject
             : "（无 perf 数据）";
 
         LightingTab.SetEnginePid(_session?.Pid ?? 0);
+        ReloadTab.SetExpectedSession(_expectedSession);
         RefreshLiveness();
 
         SkipText = _skippedLines > 0 ? $"跳过 {_skippedLines} 行" : string.Empty;
