@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace LuaWAGBluePrintController.Protocol;
@@ -100,7 +101,7 @@ public static class Checker
 
         var cross = new CrossFileState();
 
-        LoadSession(result, directory);
+        LoadSession(result, cross, directory);
         CheckJsonl(result, cross, directory, "perf_log.jsonl", Schema.Perf,
             AbsencePolicy.Error, CheckPerfRow);
         CheckJsonl(result, cross, directory, "pool_log.jsonl", Schema.Pool,
@@ -116,7 +117,7 @@ public static class Checker
     //  session.json —— 单个对象，不是 JSONL
     // =========================================================================
 
-    private static void LoadSession(CheckResult result, string directory)
+    private static void LoadSession(CheckResult result, CrossFileState cross, string directory)
     {
         const string file = "session.json";
         string path = Path.Combine(directory, file);
@@ -170,11 +171,14 @@ public static class Checker
 
             // ---- 值域 ----
             if (root.TryGetProperty("version", out var v) &&
-                v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int version) &&
-                version != SupportedVersion)
+                v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int version))
             {
-                result.ReportError(file, 1, VersionMismatch(version));
-                return;
+                cross.VersionsByFile[file] = version;
+                if (version != SupportedVersion)
+                {
+                    result.ReportError(file, 1, VersionMismatch(version));
+                    return;
+                }
             }
 
             if (root.TryGetProperty("pid", out var pid) &&
@@ -198,6 +202,15 @@ public static class Checker
                 GetInt64(root, "started_at"),
                 GetString(root, "project"),
                 GetString(root, "engine"));
+
+            if (result.Session.Project.Length == 0)
+            {
+                result.ReportError(file, 1, "project 必须非空");
+            }
+            if (result.Session.Engine.Length == 0)
+            {
+                result.ReportError(file, 1, "engine 必须非空");
+            }
         }
     }
 
@@ -216,6 +229,7 @@ public static class Checker
     private sealed class CrossFileState
     {
         public Dictionary<string, HashSet<long>> SessionsByFile { get; } = new();
+        public Dictionary<string, int> VersionsByFile { get; } = new();
     }
 
     /// <summary>
@@ -286,11 +300,16 @@ public static class Checker
 
                     // ---- version：高于本工具 ⇒ 整份失败（§5.3.2）----
                     if (root.TryGetProperty("version", out var v) &&
-                        v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int version) &&
-                        version != SupportedVersion)
+                        v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int version))
                     {
-                        result.ReportError(file, number, VersionMismatch(version));
-                        return; // 不再往下读 —— 一个原因不该污染成几百条
+                        cross.VersionsByFile[file] = version;
+                        if (version != SupportedVersion)
+                        {
+                            // 版本失败也要保留已经读到的行数，汇总不能丢。
+                            result.LineCounts[file] = lines;
+                            result.ReportError(file, number, VersionMismatch(version));
+                            return; // 不再往下读 —— 一个原因不该污染成几百条
+                        }
                     }
 
                     // ---- session / t / frame ----
@@ -311,11 +330,23 @@ public static class Checker
                     {
                         result.ReportError(file, number, $"t 必须 > 0，实际是 {time}");
                     }
+                    else if (result.Session is { StartedAt: > 0 } currentSession &&
+                             sessionId == currentSession.StartedAt &&
+                             time < currentSession.StartedAt)
+                    {
+                        // §5.4.5 第 5 条：同 session 的 t 早于会话启动，只给 warning。
+                        result.ReportWarning(file, number,
+                            $"t 早于会话 started_at（{time} < {currentSession.StartedAt}）");
+                    }
 
                     if (!root.TryGetProperty("frame", out var f) ||
                         f.ValueKind != JsonValueKind.Number || !f.TryGetInt64(out long frame))
                     {
                         continue;
+                    }
+                    if (frame < 0)
+                    {
+                        result.ReportError(file, number, $"frame 必须 ≥ 0，实际是 {frame}");
                     }
 
                     if (!perSession.TryGetValue(sessionId, out Tracker? tracker))
@@ -487,9 +518,14 @@ public static class Checker
                 continue;
             }
 
+            string name = GetString(item, "name");
             int capacity = GetInt32(item, "capacity");
             int active = GetInt32(item, "active");
 
+            if (name.Length == 0)
+            {
+                result.ReportError(file, line, $"pools[{index - 1}]：name 必须非空");
+            }
             if (capacity <= 0)
             {
                 result.ReportError(file, line, $"pools[{index - 1}]：capacity 必须 > 0，实际是 {capacity}");
@@ -500,7 +536,7 @@ public static class Checker
                     $"pools[{index - 1}]：active 必须落在 0..capacity，实际是 {active} / {capacity}");
             }
 
-            snapshot.Add(new PoolSnapshot(GetString(item, "name"), capacity, active));
+            snapshot.Add(new PoolSnapshot(name, capacity, active));
         }
 
         // 界面只要**最后一行**的池占用
@@ -583,6 +619,23 @@ public static class Checker
 
     private static void CheckCrossFile(CheckResult result, CrossFileState cross)
     {
+        // 跨文件 version 一致性（§5.4.5 第 4 条）：
+        // 即使 session.json 本身无效，也先把已知版本放在一起报。
+        var versions = cross.VersionsByFile
+            .Select(pair => pair.Value)
+            .Distinct()
+            .ToList();
+        if (versions.Count > 1)
+        {
+            string detail = string.Join(
+                "；",
+                cross.VersionsByFile
+                    .OrderBy(pair => pair.Key, System.StringComparer.Ordinal)
+                    .Select(pair => $"{pair.Key}={pair.Value}"));
+            result.ReportError("session.json", 0,
+                $"跨文件 version 不一致：{detail}");
+        }
+
         if (result.Session == null || result.Session.StartedAt <= 0)
         {
             return; // session.json 已经报过
