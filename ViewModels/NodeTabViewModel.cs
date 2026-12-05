@@ -10,8 +10,10 @@ using System.Windows.Data;
 namespace LuaWAGBluePrintController.ViewModels;
 
 /// <summary>结点列表的一行；只读 scan.json 的 nodes[]。</summary>
-public sealed class NodeRowView
+public sealed class NodeRowView : ObservableObject
 {
+    private bool _isCurrent;
+
     public NodeRowView(string id, string kind, string cluster, bool entry, bool terminal)
     {
         Id = id;
@@ -34,6 +36,12 @@ public sealed class NodeRowView
     public bool Entry { get; }
     public bool Terminal { get; }
     public string Flags { get; }
+
+    public bool IsCurrent
+    {
+        get => _isCurrent;
+        set => Set(ref _isCurrent, value);
+    }
 }
 
 /// <summary>
@@ -54,6 +62,16 @@ public sealed class NodeTabViewModel : ObservableObject
     private string _summaryText = "还没有 scan.json。";
     private string _statusText = "未选择检查器 exe。";
     private NodeRowView? _selectedNode;
+    private string _currentNode = string.Empty;
+    private string _controlDirectory = AppContext.BaseDirectory;
+    private string _inspectorWarningText = string.Empty;
+    private string _engineStateText = "引擎未连接";
+    private string _alertText = string.Empty;
+    private LivenessKind _engineLiveness = LivenessKind.Unknown;
+    private string? _pendingJumpTarget;
+    private DateTime _pendingJumpAtUtc;
+
+    private const double JumpVerifySeconds = 1.0;
 
     public NodeTabViewModel()
     {
@@ -136,6 +154,11 @@ public sealed class NodeTabViewModel : ObservableObject
 
     public bool HasInspector => InspectorPath.Length > 0;
     public bool HasNodes => _nodes.Count > 0;
+    public string InspectorWarningText => _inspectorWarningText;
+    public bool HasInspectorWarning => _inspectorWarningText.Length > 0;
+    public string EngineStateText => _engineStateText;
+    public string AlertText => _alertText;
+    public bool HasAlert => _alertText.Length > 0;
 
     /// <summary>绑定检查器 exe；scan.json 固定在它的同级目录。</summary>
     public void SetInspector(string inspectorPath)
@@ -144,8 +167,50 @@ public sealed class NodeTabViewModel : ObservableObject
         ScanPath = InspectorPath.Length > 0
             ? Path.Combine(Path.GetDirectoryName(InspectorPath) ?? string.Empty, "scan.json")
             : string.Empty;
+
+        string fileName = Path.GetFileName(InspectorPath);
+        _inspectorWarningText =
+            InspectorPath.Length > 0 &&
+            !string.Equals(fileName, "LuminosaGraphNodeInspector.exe",
+                           StringComparison.OrdinalIgnoreCase)
+                ? "检查器文件名不是 LuminosaGraphNodeInspector.exe；仍按同目录 scan.json 读取。"
+                : string.Empty;
         OnPropertyChanged(nameof(HasInspector));
+        OnPropertyChanged(nameof(InspectorWarningText));
+        OnPropertyChanged(nameof(HasInspectorWarning));
         LoadScan();
+    }
+
+    /// <summary>测试/特殊启动用；生产默认控制台 exe 目录。</summary>
+    public void SetControlDirectory(string controlDirectory)
+    {
+        _controlDirectory = string.IsNullOrEmpty(controlDirectory)
+            ? AppContext.BaseDirectory
+            : controlDirectory;
+    }
+
+    /// <summary>绑定引擎 liveness；Exited/Unknown 禁用跳转。</summary>
+    public void SetEngineState(LivenessKind liveness)
+    {
+        _engineLiveness = liveness;
+        _engineStateText = liveness switch
+        {
+            LivenessKind.Running => "引擎运行中",
+            LivenessKind.Stuck => "引擎无响应（可能暂停）",
+            LivenessKind.Exited => "引擎已退出/失联",
+            _ => "引擎未连接",
+        };
+        _alertText = liveness switch
+        {
+            LivenessKind.Exited => "引擎已退出/失联；不能发起跳转。",
+            LivenessKind.Unknown => "引擎未连接；不能发起跳转。",
+            LivenessKind.Stuck => "引擎无响应（可能暂停）；仍可尝试跳转。",
+            _ => string.Empty,
+        };
+        OnPropertyChanged(nameof(EngineStateText));
+        OnPropertyChanged(nameof(AlertText));
+        OnPropertyChanged(nameof(HasAlert));
+        JumpCommand.RaiseCanExecuteChanged();
     }
 
     /// <summary>引擎 debug/ 目录；决定“当前结点”和 jump 是否可用。</summary>
@@ -158,30 +223,76 @@ public sealed class NodeTabViewModel : ObservableObject
 
     public void RefreshCurrentNode()
     {
+        string? current = null;
+        bool read = false;
         string path = Path.Combine(_debugDirectory, "state.json");
         try
         {
             if (_debugDirectory.Length == 0 || !File.Exists(path))
             {
                 CurrentNodeText = "当前：—";
-                return;
-            }
-
-            using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
-            if (doc.RootElement.ValueKind == JsonValueKind.Object &&
-                doc.RootElement.TryGetProperty("node", out JsonElement node) &&
-                node.ValueKind == JsonValueKind.String)
-            {
-                CurrentNodeText = "当前：" + (node.GetString() ?? "—");
+                read = true;
             }
             else
             {
-                CurrentNodeText = "当前：—（state.json 没有 node）";
+                using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
+                if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                    doc.RootElement.TryGetProperty("node", out JsonElement node) &&
+                    node.ValueKind == JsonValueKind.String)
+                {
+                    current = node.GetString() ?? string.Empty;
+                    CurrentNodeText = "当前：" + current;
+                }
+                else
+                {
+                    CurrentNodeText = "当前：—（state.json 没有 node）";
+                }
+                read = true;
             }
         }
         catch (Exception)
         {
             // 引擎正在重写 state.json ⇒ 保留上一次显示。
+        }
+
+        if (read)
+        {
+            _currentNode = current ?? string.Empty;
+            ApplyCurrentHighlight();
+        }
+        CheckPendingJump(_currentNode);
+    }
+
+    private void ApplyCurrentHighlight()
+    {
+        foreach (NodeRowView row in _nodes)
+        {
+            row.IsCurrent = _currentNode.Length > 0 &&
+                            string.Equals(row.Id, _currentNode, StringComparison.Ordinal);
+        }
+    }
+
+    private void CheckPendingJump(string currentNode)
+    {
+        if (_pendingJumpTarget is null)
+        {
+            return;
+        }
+
+        if (currentNode.Length > 0 &&
+            string.Equals(currentNode, _pendingJumpTarget, StringComparison.Ordinal))
+        {
+            string target = _pendingJumpTarget;
+            _pendingJumpTarget = null;
+            StatusText = $"已到达 {target}";
+            return;
+        }
+
+        if ((DateTime.UtcNow - _pendingJumpAtUtc).TotalSeconds >= JumpVerifySeconds)
+        {
+            string target = _pendingJumpTarget;
+            _pendingJumpTarget = null;
+            StatusText = $"未到达 {target}；检查引擎是否运行、命令目录和结点 id。";
         }
     }
 
@@ -194,8 +305,12 @@ public sealed class NodeTabViewModel : ObservableObject
         }
         if (!File.Exists(ScanPath))
         {
-            StatusText = "还没有 scan.json（先在检查器里点重新扫描）。";
-            SummaryText = "还没有 scan.json。";
+            StatusText = _nodes.Count > 0
+                ? "还没有 scan.json；当前显示的是上一次清单。"
+                : "还没有 scan.json（先在检查器里点重新扫描）。";
+            SummaryText = _nodes.Count > 0
+                ? "清单未更新；显示旧清单。"
+                : "还没有 scan.json。";
             return;
         }
 
@@ -204,10 +319,18 @@ public sealed class NodeTabViewModel : ObservableObject
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(ScanPath));
             JsonElement root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
-                !root.TryGetProperty("nodes", out JsonElement nodes) ||
+                !root.TryGetProperty("format", out JsonElement format) ||
+                format.ValueKind != JsonValueKind.Number ||
+                !format.TryGetInt32(out int formatValue) ||
+                formatValue != 1)
+            {
+                StatusText = "scan.json 的 format 不认识（本控制台只认 1）；保留旧清单。";
+                return;
+            }
+            if (!root.TryGetProperty("nodes", out JsonElement nodes) ||
                 nodes.ValueKind != JsonValueKind.Array)
             {
-                StatusText = "scan.json 格式不认识；保留旧清单。";
+                StatusText = "scan.json 缺少 nodes 数组；保留旧清单。";
                 return;
             }
 
@@ -245,9 +368,14 @@ public sealed class NodeTabViewModel : ObservableObject
             }
             OnPropertyChanged(nameof(HasNodes));
 
+            ApplyCurrentHighlight();
             SummaryText = BuildSummary(root, parsed.Count);
             StatusText = $"已加载 {parsed.Count} 个结点 · "
                          + File.GetLastWriteTime(ScanPath).ToString("yyyy-MM-dd HH:mm:ss");
+            if (_inspectorWarningText.Length > 0)
+            {
+                StatusText += " · " + _inspectorWarningText;
+            }
             Filtered.Refresh();
         }
         catch (Exception ex)
@@ -292,10 +420,12 @@ public sealed class NodeTabViewModel : ObservableObject
 
         try
         {
-            // V3 §12.5：command.txt 在控制台目录，引擎只读；不得写引擎 debug/。
-            string commandPath = Path.Combine(AppContext.BaseDirectory, "command.txt");
+            // V3 §12.5：command.txt 在控制台目录，引擎只读；状态在引擎 debug。
+            string commandPath = Path.Combine(_controlDirectory, "command.txt");
             File.AppendAllText(commandPath, "jump " + target + "\n");
-            StatusText = $"已写入 jump {target}（等待引擎读取）";
+            _pendingJumpTarget = target;
+            _pendingJumpAtUtc = DateTime.UtcNow;
+            StatusText = $"已写入 jump {target}（等待引擎读取，最多等 1 秒）";
         }
         catch (Exception ex)
         {
@@ -305,6 +435,7 @@ public sealed class NodeTabViewModel : ObservableObject
 
     private bool CanJump()
         => _debugDirectory.Length > 0 &&
+           _engineLiveness is LivenessKind.Running or LivenessKind.Stuck &&
            (ManualId.Trim().Length > 0 || SelectedNode != null);
 
     private bool FilterNode(object item)

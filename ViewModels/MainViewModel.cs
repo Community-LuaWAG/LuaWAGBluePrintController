@@ -396,6 +396,7 @@ internal sealed class MainViewModel : ObservableObject
         ReloadTab.SetExpectedSession(_expectedSession);
         RefreshLiveness();
         ReloadTab.SetEngineState(Liveness);
+        NodeTab.SetEngineState(Liveness);
 
         SkipText = _skippedLines > 0 ? $"跳过 {_skippedLines} 行" : string.Empty;
         string baseStatus = $"错误 {ErrorTab.Items.Count} 条"
