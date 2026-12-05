@@ -489,6 +489,9 @@ public static class Checker
         int? lightOccluders = RowParser.GetOptionalInt32(root, "light_occluders");
         int? lightCommits = RowParser.GetOptionalInt32(root, "light_commits");
         double? lightFillRatio = RowParser.GetOptionalDouble(root, "light_fill_ratio");
+        double? lightExposure = RowParser.GetOptionalDouble(root, "light_exposure");
+        int? lightBands = RowParser.GetOptionalInt32(root, "light_bands");
+        List<LightEntry>? lights = RowParser.ParseLights(root);
 
         if (lightLights is < 0)
         {
@@ -519,7 +522,12 @@ public static class Checker
             lightLights,
             lightOccluders,
             lightCommits,
-            lightFillRatio);
+            lightFillRatio,
+            lightExposure,
+            lightBands,
+            lights,
+            root.TryGetProperty("lights_truncated", out var lt) &&
+                lt.ValueKind == JsonValueKind.True);
     }
 
     private static void CheckPoolRow(CheckResult result, JsonElement root, string file, int line)

@@ -1,3 +1,5 @@
+using System.Linq;
+
 using LuaWAGBluePrintController.Protocol;
 using LuaWAGBluePrintController.ViewModels;
 
@@ -6,9 +8,15 @@ namespace LuaWAGBluePrintController.Tests;
 public sealed class LightingTabViewModelTests
 {
     private static PerfSample Sample(
-        int lights = 12, int occluders = 8, int commits = 3, double fill = 0.42) =>
+        int lights = 12, int occluders = 8, int commits = 3, double fill = 0.42,
+        double exposure = 1.0, int bands = 2, int lightEntries = 4) =>
         new(1, 1, 1000, 10, 60.0, 2, 3, 1.5,
-            lights, occluders, commits, fill);
+            lights, occluders, commits, fill, exposure, bands,
+            Enumerable.Range(0, lightEntries)
+                .Select(i => new LightEntry(
+                    "point", i, 0, 220, 0, 0xFFFFFFFF, 1.2, 0, "below", 0,
+                    0, 0, 2, 1))
+                .ToList());
 
     [Fact]
     public void EmptyStateDoesNotFakeZeros()
@@ -19,11 +27,12 @@ public sealed class LightingTabViewModelTests
         Assert.Equal("（无 perf 数据）", vm.StatusText);
         Assert.Equal("—", vm.LightsText);
         Assert.Equal("—", vm.BudgetText);
+        Assert.Equal("—", vm.LightDataText);
         Assert.False(vm.IsOverBudget);
     }
 
     [Fact]
-    public void FourValuesAndNormalBudgetAreShown()
+    public void EightValuesAndNormalBudgetAreShown()
     {
         var vm = new LightingTabViewModel();
         vm.Append(Sample());
@@ -33,10 +42,12 @@ public sealed class LightingTabViewModelTests
         Assert.Equal("12", vm.LightsText);
         Assert.Equal("8", vm.OccludersText);
         Assert.Equal("3", vm.CommitsText);
+        Assert.Equal("1.00", vm.ExposureText);
+        Assert.Equal("2", vm.BandsText);
+        Assert.Equal("4 条", vm.LightDataText);
+        Assert.Equal("0.42×", vm.FillText);
         Assert.Equal("正常", vm.BudgetText);
         Assert.False(vm.IsOverBudget);
-        Assert.Contains("0.42×", vm.FootnoteText);
-        Assert.DoesNotContain("曝光", vm.LightsText);
     }
 
     [Fact]
@@ -59,7 +70,18 @@ public sealed class LightingTabViewModelTests
 
         Assert.Equal("当前引擎未导出光照字段。", vm.StatusText);
         Assert.Equal("—", vm.LightsText);
-        Assert.Contains("尚未导出", vm.FootnoteText);
+        Assert.Equal("—", vm.ExposureText);
+    }
+
+    [Fact]
+    public void SnapshotCanBeTruncated()
+    {
+        var vm = new LightingTabViewModel();
+        PerfSample sample = Sample(lightEntries: 64) with { LightsTruncated = true };
+        vm.Append(sample);
+        vm.Refresh();
+
+        Assert.Equal("64+ 条", vm.LightDataText);
     }
 
     [Fact]
@@ -71,6 +93,7 @@ public sealed class LightingTabViewModelTests
         vm.Clear();
 
         Assert.Equal("—", vm.LightsText);
+        Assert.Equal("—", vm.LightDataText);
         Assert.Equal("（无 perf 数据）", vm.StatusText);
     }
 }

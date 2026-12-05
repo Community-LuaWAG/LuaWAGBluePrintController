@@ -19,13 +19,22 @@ public sealed record PoolSample(long Session, long T, long Frame, List<PoolSnaps
 ///
 /// 【只有显示用】校验仍走 <see cref="Schema"/> 的独立一遍（§5.4.1 方案乙）。
 /// </summary>
+public sealed record LightEntry(
+    string Kind, double X, double Y, double Radius, double Width,
+    uint Color, double Intensity, long Layer, string Reach, int Depth,
+    double Angle, double Spread, double Softness, double Falloff);
+
 public sealed record PerfSample(
     int Version, long Session, long T, long Frame,
     double TargetFps, int Containers, int DrawCalls, double FrameMs,
     int? LightLights = null,
     int? LightOccluders = null,
     int? LightCommits = null,
-    double? LightFillRatio = null)
+    double? LightFillRatio = null,
+    double? LightExposure = null,
+    int? LightBands = null,
+    List<LightEntry>? Lights = null,
+    bool LightsTruncated = false)
 {
     /// <summary>这一行是否带光照统计字段（旧引擎可能没有）。</summary>
     public bool HasLightData =>

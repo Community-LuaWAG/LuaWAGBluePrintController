@@ -64,7 +64,12 @@ public static class RowParser
                 GetOptionalInt32(root, "light_lights"),
                 GetOptionalInt32(root, "light_occluders"),
                 GetOptionalInt32(root, "light_commits"),
-                GetOptionalDouble(root, "light_fill_ratio"));
+                GetOptionalDouble(root, "light_fill_ratio"),
+                GetOptionalDouble(root, "light_exposure"),
+                GetOptionalInt32(root, "light_bands"),
+                ParseLights(root),
+                root.TryGetProperty("lights_truncated", out JsonElement lt) &&
+                    lt.ValueKind == JsonValueKind.True);
             return sample.Session > 0;
         }
     }
@@ -179,6 +184,42 @@ public static class RowParser
                     st.ValueKind == JsonValueKind.True);
             return true;
         }
+    }
+
+    internal static List<LightEntry>? ParseLights(JsonElement root)
+    {
+        if (!root.TryGetProperty("lights", out JsonElement lights) ||
+            lights.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var result = new List<LightEntry>();
+        foreach (JsonElement item in lights.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            result.Add(new LightEntry(
+                GetString(item, "kind"),
+                GetDouble(item, "x"),
+                GetDouble(item, "y"),
+                GetDouble(item, "radius"),
+                GetDouble(item, "width"),
+                (uint)GetInt64(item, "color"),
+                GetDouble(item, "intensity"),
+                GetInt64(item, "layer"),
+                GetString(item, "reach"),
+                GetInt32(item, "depth"),
+                GetDouble(item, "angle"),
+                GetDouble(item, "spread"),
+                GetDouble(item, "softness"),
+                GetDouble(item, "falloff")));
+        }
+
+        return result;
     }
 
     internal static List<ErrorStackFrame> ParseStack(JsonElement root)

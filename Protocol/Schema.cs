@@ -63,6 +63,10 @@ public static class Schema
         new("light_occluders", FieldKind.Int32, Optional: true),
         new("light_commits", FieldKind.Int32, Optional: true),
         new("light_fill_ratio", FieldKind.Double, Optional: true),
+        new("light_exposure", FieldKind.Double, Optional: true),
+        new("light_bands", FieldKind.Int32, Optional: true),
+        new("lights", FieldKind.Array, Optional: true),
+        new("lights_truncated", FieldKind.Bool, Optional: true),
     };
 
     /// <summary>`pool_log.jsonl` 的每一行（§4.5）。</summary>
