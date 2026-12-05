@@ -1,6 +1,6 @@
 # LuaWAG 蓝图控制台
 
-LuaWAG 的 Windows 桌面诊断控制台，使用 **C# / .NET 8 / WPF** 编写。
+[LuaWAG](https://github.com/LingChingicecraft/LuaWAG) 的 Windows 桌面诊断控制台，使用 **C# / .NET 8 / WPF** 编写。
 
 它读取 LuaWAG 引擎导出的诊断文件，把错误、校验、容器池、性能、光照、热重载和结点跳转集中到一个窗口里。它不参与引擎渲染，也不改变引擎的正常运行逻辑。
 
