@@ -228,6 +228,18 @@ public sealed class NodeTabViewModel : ObservableObject
 
     public void RefreshCurrentNode()
     {
+        if (_engineLiveness is LivenessKind.Unknown or LivenessKind.Exited)
+        {
+            _currentNode = string.Empty;
+            _stateWriteUtc = default;
+            _currentInList = false;
+            CurrentNodeText = _engineLiveness == LivenessKind.Exited
+                ? "当前：—（引擎已退出/失联）"
+                : "当前：—";
+            ApplyCurrentHighlight();
+            return;
+        }
+
         string? current = null;
         bool read = false;
         string path = Path.Combine(_debugDirectory, "state.json");

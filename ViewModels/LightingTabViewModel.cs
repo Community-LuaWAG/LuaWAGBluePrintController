@@ -65,6 +65,7 @@ public sealed class LightingTabViewModel : ObservableObject
     private string _compositePeakText = "—";
     private string _gpuText = "—";
     private int _enginePid;
+    private LivenessKind _engineLiveness = LivenessKind.Unknown;
     private bool _isOverBudget;
 
     public event EventHandler? ChartChanged;
@@ -142,6 +143,12 @@ public sealed class LightingTabViewModel : ObservableObject
         _enginePid = pid;
     }
 
+    /// <summary>引擎退出/未连接时不显示 0，而是显示无数据。</summary>
+    public void SetEngineState(LivenessKind liveness)
+    {
+        _engineLiveness = liveness;
+    }
+
     /// <summary>MainViewModel 每读到一条当前会话的 perf 就调用；不做 UI 通知。</summary>
     public void Append(PerfSample sample)
     {
@@ -150,6 +157,7 @@ public sealed class LightingTabViewModel : ObservableObject
             return;
         }
 
+        _engineLiveness = LivenessKind.Running;
         _latest = sample;
         _latestT = sample.T;
         _history.Enqueue(sample);
@@ -182,18 +190,27 @@ public sealed class LightingTabViewModel : ObservableObject
     {
         GpuText = _pidValue();
         UpdateSnapshotAge();
+
+        if (_engineLiveness is LivenessKind.Unknown or LivenessKind.Exited)
+        {
+            GpuText = "—";
+            ClearLiveData(_engineLiveness == LivenessKind.Exited
+                ? "（引擎已退出/失联）"
+                : "（引擎未连接）");
+            ApplyEventFilter();
+            return;
+        }
+
         if (_latest is not { } sample)
         {
-            ClearValues("（无 perf 数据）");
-            RebuildChartIfDirty();
+            ClearLiveData("（无 perf 数据）");
             ApplyEventFilter();
             return;
         }
 
         if (!sample.HasLightData)
         {
-            ClearValues("当前引擎未导出光照字段。");
-            RebuildChartIfDirty();
+            ClearLiveData("当前引擎未导出光照字段。");
             ApplyEventFilter();
             return;
         }
@@ -266,6 +283,7 @@ public sealed class LightingTabViewModel : ObservableObject
         _latest = null;
         _latestT = 0;
         _enginePid = 0;
+        _engineLiveness = LivenessKind.Unknown;
         GpuText = "—";
         _snapshotLights = Array.Empty<LightEntry>();
         _snapshotRows = Array.Empty<LightRowViewModel>();
@@ -494,6 +512,37 @@ public sealed class LightingTabViewModel : ObservableObject
         double peak = present.Max();
         return (avg.ToString("F3", CultureInfo.InvariantCulture) + " ms",
                 peak.ToString("F3", CultureInfo.InvariantCulture) + " ms");
+    }
+
+    private void ClearLiveData(string status)
+    {
+        _history.Clear();
+        _latest = null;
+        _latestT = 0;
+        _snapshotLights = Array.Empty<LightEntry>();
+        _snapshotRows = Array.Empty<LightRowViewModel>();
+        _latestSnapshotLights = Array.Empty<LightEntry>();
+        SelectedLightRow = null;
+        _hasSnapshot = false;
+        _snapshotFrozen = false;
+        _latestSnapshotT = 0;
+        _displaySnapshotT = 0;
+        _snapshotTimeText = "—";
+        _snapshotAgeText = "—";
+        _lastLightCount = null;
+        _lastLightsTruncated = false;
+        _activeLights = null;
+        _activeCommits = null;
+        _activeFill = null;
+
+        ClearValues(status);
+        _chartFrame = LightChartFrame.Empty();
+        OnPropertyChanged(nameof(SnapshotRows));
+        OnPropertyChanged(nameof(SelectedLightRow));
+        OnPropertyChanged(nameof(HasSnapshot));
+        OnPropertyChanged(nameof(SnapshotTimeText));
+        OnPropertyChanged(nameof(SnapshotAgeText));
+        ChartChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void ClearValues(string status)

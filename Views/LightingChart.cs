@@ -92,7 +92,7 @@ public sealed class LightingChart : FrameworkElement
         DrawGrid(dc, plot, dip);
         if (!_frame.HasData)
         {
-            DrawCenteredText(dc, "等待光照样本", plot, dip, 14);
+            DrawCenteredText(dc, "（没有光照数据）", plot, dip, 12);
             return;
         }
 

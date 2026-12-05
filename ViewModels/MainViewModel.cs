@@ -247,6 +247,9 @@ internal sealed class MainViewModel : ObservableObject
             TryFallbackSession("session.json 与文件不匹配，按扫描结果筛选");
         }
 
+        RefreshLiveness();
+        ApplyLivenessToTabs();
+
         ContainerTab.Refresh(File.Exists(Path.Combine(_debugDirectory, "pool_log.jsonl")));
         ErrorTab.Refresh(File.Exists(Path.Combine(_debugDirectory, "errors.jsonl")));
         PerformanceTab.Refresh();
@@ -418,6 +421,15 @@ internal sealed class MainViewModel : ObservableObject
         }
 
         StatusText = DateTime.UtcNow < _transientUntil ? _transientStatus : baseStatus;
+    }
+
+    private void ApplyLivenessToTabs()
+    {
+        ContainerTab.SetEngineState(Liveness);
+        PerformanceTab.SetEngineState(Liveness);
+        LightingTab.SetEngineState(Liveness);
+        NodeTab.SetEngineState(Liveness);
+        ReloadTab.SetEngineState(Liveness);
     }
 
     private void RefreshLiveness()

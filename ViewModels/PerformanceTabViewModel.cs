@@ -28,6 +28,7 @@ public sealed class PerformanceTabViewModel : ObservableObject
     private bool _chartDirty = true;
     private PerfChartFrame _chartFrame = PerfChartFrame.Empty(PerfWindow.DefaultSeconds);
 
+    private LivenessKind _engineLiveness = LivenessKind.Unknown;
     private string _frameMsText = "—";
     private string _containersText = "—";
     private string _drawCallsText = "—";
@@ -64,6 +65,11 @@ public sealed class PerformanceTabViewModel : ObservableObject
     public string DrawCallsText { get => _drawCallsText; private set => Set(ref _drawCallsText, value); }
     public string TargetFpsText { get => _targetFpsText; private set => Set(ref _targetFpsText, value); }
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
+
+    public void SetEngineState(LivenessKind liveness)
+    {
+        _engineLiveness = liveness;
+    }
 
     public bool Is15
     {
@@ -221,6 +227,7 @@ public sealed class PerformanceTabViewModel : ObservableObject
             return;
         }
 
+        _engineLiveness = LivenessKind.Running;
         _history.Append(sample);
         _latest = sample;
         _chartDirty = true;
@@ -229,6 +236,19 @@ public sealed class PerformanceTabViewModel : ObservableObject
     /// <summary>每轮轮询结束时调用一次；卡片与图表都只在这里刷新。</summary>
     public void Refresh()
     {
+        if (_engineLiveness is LivenessKind.Unknown or LivenessKind.Exited)
+        {
+            if (_latest is not null || _chartFrame.HasData ||
+                _frameMsText != "—" || _chartsHaveVisibleData())
+            {
+                Clear();
+            }
+            StatusText = _engineLiveness == LivenessKind.Exited
+                ? "（引擎已退出/失联）"
+                : "（引擎未连接）";
+            return;
+        }
+
         UpdateTexts();
         if (_chartDirty)
         {
@@ -236,6 +256,9 @@ public sealed class PerformanceTabViewModel : ObservableObject
             _chartDirty = false;
         }
     }
+
+    private bool _chartsHaveVisibleData()
+        => _chartFrame.T.Length > 0;
 
     /// <summary>悬停 Tooltip 查询：按时间找最近原始样本，不读文件。</summary>
     public PerfSample? FindNearest(long t) => _history.FindNearest(t);

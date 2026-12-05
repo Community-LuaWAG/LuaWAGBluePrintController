@@ -24,6 +24,7 @@ public sealed class LightingTabViewModelTests
     public void EmptyStateDoesNotFakeZeros()
     {
         var vm = new LightingTabViewModel();
+        vm.SetEngineState(LivenessKind.Running);
         vm.Refresh();
 
         Assert.Equal("（无 perf 数据）", vm.StatusText);
@@ -174,6 +175,21 @@ public sealed class LightingTabViewModelTests
 
         vm.IsSnapshotFrozen = false;
         Assert.Equal(5, vm.SnapshotRows.Count);
+    }
+
+    [Fact]
+    public void ExitedEngineShowsDashesInsteadOfZero()
+    {
+        var vm = new LightingTabViewModel();
+        vm.Append(Sample(lights: 0, occluders: 0, commits: 0, fill: 0.0));
+        vm.SetEngineState(LivenessKind.Exited);
+        vm.Refresh();
+
+        Assert.Equal("—", vm.LightsText);
+        Assert.Equal("—", vm.FillText);
+        Assert.Equal("—", vm.CpuText);
+        Assert.False(vm.ChartFrame.HasData);
+        Assert.Contains("已退出", vm.StatusText);
     }
 
     [Fact]

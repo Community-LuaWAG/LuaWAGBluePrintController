@@ -57,6 +57,21 @@ public sealed class PerformanceTabViewModelTests
     }
 
     [Fact]
+    public void ExitedEngineClearsCards()
+    {
+        var vm = new PerformanceTabViewModel();
+        vm.ConfigureDisplay(30, PerfYAxis.Linear, (_, _) => true);
+        vm.Append(new Protocol.PerfSample(
+            1, 1, 1000, 10, 60.0, 2, 3, 1.5));
+        vm.SetEngineState(LivenessKind.Exited);
+        vm.Refresh();
+
+        Assert.Equal("—", vm.FrameMsText);
+        Assert.Contains("已退出", vm.StatusText);
+        Assert.False(vm.ChartFrame.HasData);
+    }
+
+    [Fact]
     public void DrawerCancelDiscardsPending()
     {
         var vm = new PerformanceTabViewModel();

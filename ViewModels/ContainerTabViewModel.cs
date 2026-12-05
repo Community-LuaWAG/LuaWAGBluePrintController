@@ -27,6 +27,7 @@ public sealed class ContainerTabViewModel : ObservableObject
 
     private int _version;
     private bool _hasData;
+    private LivenessKind _engineLiveness = LivenessKind.Unknown;
     private DateTime _lastUpdateUtc;
     private string _searchText = string.Empty;
     private bool _hideEmpty;
@@ -93,9 +94,15 @@ public sealed class ContainerTabViewModel : ObservableObject
     public string LastUpdateText { get => _lastUpdateText; private set => Set(ref _lastUpdateText, value); }
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
 
+    public void SetEngineState(LivenessKind liveness)
+    {
+        _engineLiveness = liveness;
+    }
+
     /// <summary>MainViewModel 每收到一条当前会话 pool_log 调用一次。</summary>
     public void Update(PoolSample sample)
     {
+        _engineLiveness = LivenessKind.Running;
         _hasData = true;
         _lastUpdateUtc = DateTime.UtcNow;
 
@@ -140,6 +147,20 @@ public sealed class ContainerTabViewModel : ObservableObject
     /// </summary>
     public void Refresh(bool poolLogExists)
     {
+        if (_engineLiveness is LivenessKind.Unknown or LivenessKind.Exited)
+        {
+            bool exited = _engineLiveness == LivenessKind.Exited;
+            if (_hasData || Pools.Count > 0)
+            {
+                Clear();
+            }
+            StatusText = exited
+                ? "引擎已退出/失联；没有池数据。"
+                : "引擎未连接；没有池数据。";
+            SetUnavailableSummary();
+            return;
+        }
+
         if (_hasData)
         {
             double age = (DateTime.UtcNow - _lastUpdateUtc).TotalSeconds;
@@ -149,9 +170,24 @@ public sealed class ContainerTabViewModel : ObservableObject
             return;
         }
 
-        StatusText = poolLogExists
-            ? "本会话没有创建池"
-            : "本会话没有池数据";
+        if (poolLogExists)
+        {
+            StatusText = "本会话没有创建池";
+        }
+        else
+        {
+            StatusText = "本会话没有池数据";
+            SetUnavailableSummary();
+        }
+    }
+
+    private void SetUnavailableSummary()
+    {
+        PoolCountText = "池 — 个";
+        TotalsText = "占槽 — / —";
+        MaxText = "最高：—";
+        AlertText = "预警 — / 满 —";
+        LastUpdateText = "最后更新：—";
     }
 
     public void Clear()
@@ -159,6 +195,7 @@ public sealed class ContainerTabViewModel : ObservableObject
         _byName.Clear();
         Pools.Clear();
         _hasData = false;
+        _engineLiveness = LivenessKind.Unknown;
         _lastUpdateUtc = default;
         _version++;
         StatusText = "等待池数据…";

@@ -75,6 +75,23 @@ public sealed class ContainerTabViewModelTests
     }
 
     [Fact]
+    public void ExitedEngineShowsDashesInsteadOfZeroPools()
+    {
+        OnSta(() =>
+        {
+            var vm = new ContainerTabViewModel();
+            vm.Update(Sample(1, new PoolSnapshot("a", 32767, 1)));
+            vm.SetEngineState(LivenessKind.Exited);
+            vm.Refresh(true);
+
+            Assert.Empty(vm.Pools);
+            Assert.Equal("池 — 个", vm.PoolCountText);
+            Assert.Equal("占槽 — / —", vm.TotalsText);
+            Assert.Contains("已退出", vm.StatusText);
+        });
+    }
+
+    [Fact]
     public void SearchHideEmptyAndSortAffectOnlyTheView()
     {
         OnSta(() =>
@@ -110,6 +127,7 @@ public sealed class ContainerTabViewModelTests
         OnSta(() =>
         {
             var vm = new ContainerTabViewModel();
+            vm.SetEngineState(LivenessKind.Running);
 
             vm.Refresh(false);
             Assert.Equal("本会话没有池数据", vm.StatusText);
