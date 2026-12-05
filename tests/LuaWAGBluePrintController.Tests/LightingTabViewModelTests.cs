@@ -51,6 +51,8 @@ public sealed class LightingTabViewModelTests
         Assert.Equal("0.420 ms", vm.CpuText);
         Assert.Equal("0.030 ms", vm.MaskText);
         Assert.Equal("0.020 ms", vm.CompositeText);
+        Assert.Equal("0.420 ms", vm.CpuAvgText);
+        Assert.Equal("0.420 ms", vm.CpuPeakText);
         Assert.Equal("正常", vm.BudgetText);
         Assert.False(vm.IsOverBudget);
         Assert.True(vm.ChartFrame.HasData);
@@ -106,6 +108,22 @@ public sealed class LightingTabViewModelTests
         Assert.Equal("光源超预算", item.Type);
         Assert.Equal("1.0 s", item.DurationText);
         Assert.Contains("400", item.PeakText);
+    }
+
+    [Fact]
+    public void TimingAverageAndPeakUseWindowSamples()
+    {
+        var vm = new LightingTabViewModel();
+        vm.Append(Sample(t: 1000, cpu: 0.10, mask: 0.01, composite: 0.02));
+        vm.Append(Sample(t: 2000, cpu: 0.30, mask: 0.03, composite: 0.04));
+        vm.Refresh();
+
+        Assert.Equal("0.200 ms", vm.CpuAvgText);
+        Assert.Equal("0.300 ms", vm.CpuPeakText);
+        Assert.Equal("0.020 ms", vm.MaskAvgText);
+        Assert.Equal("0.030 ms", vm.MaskPeakText);
+        Assert.Equal("0.030 ms", vm.CompositeAvgText);
+        Assert.Equal("0.040 ms", vm.CompositePeakText);
     }
 
     [Fact]

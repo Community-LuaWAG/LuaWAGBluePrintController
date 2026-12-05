@@ -46,6 +46,12 @@ public sealed class LightingTabViewModel : ObservableObject
     private string _cpuText = "—";
     private string _maskText = "—";
     private string _compositeText = "—";
+    private string _cpuAvgText = "—";
+    private string _cpuPeakText = "—";
+    private string _maskAvgText = "—";
+    private string _maskPeakText = "—";
+    private string _compositeAvgText = "—";
+    private string _compositePeakText = "—";
     private bool _isOverBudget;
 
     public event EventHandler? ChartChanged;
@@ -76,6 +82,12 @@ public sealed class LightingTabViewModel : ObservableObject
     public string CpuText { get => _cpuText; private set => Set(ref _cpuText, value); }
     public string MaskText { get => _maskText; private set => Set(ref _maskText, value); }
     public string CompositeText { get => _compositeText; private set => Set(ref _compositeText, value); }
+    public string CpuAvgText { get => _cpuAvgText; private set => Set(ref _cpuAvgText, value); }
+    public string CpuPeakText { get => _cpuPeakText; private set => Set(ref _cpuPeakText, value); }
+    public string MaskAvgText { get => _maskAvgText; private set => Set(ref _maskAvgText, value); }
+    public string MaskPeakText { get => _maskPeakText; private set => Set(ref _maskPeakText, value); }
+    public string CompositeAvgText { get => _compositeAvgText; private set => Set(ref _compositeAvgText, value); }
+    public string CompositePeakText { get => _compositePeakText; private set => Set(ref _compositePeakText, value); }
     public bool IsOverBudget { get => _isOverBudget; private set => Set(ref _isOverBudget, value); }
 
     /// <summary>MainViewModel 每读到一条当前会话的 perf 就调用；不做 UI 通知。</summary>
@@ -284,6 +296,8 @@ public sealed class LightingTabViewModel : ObservableObject
             .Where(sample => sample.T >= cutoff && sample.HasLightData)
             .ToList();
 
+        UpdateTimingStats(window);
+
         if (window.Count == 0)
         {
             _chartFrame = LightChartFrame.Empty();
@@ -309,6 +323,31 @@ public sealed class LightingTabViewModel : ObservableObject
         ChartChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private void UpdateTimingStats(IReadOnlyList<PerfSample> window)
+    {
+        (CpuAvgText, CpuPeakText) = TimingTexts(window.Select(s => s.LightCpuMs));
+        (MaskAvgText, MaskPeakText) = TimingTexts(window.Select(s => s.LightMaskMs));
+        (CompositeAvgText, CompositePeakText) =
+            TimingTexts(window.Select(s => s.LightCompositeMs));
+    }
+
+    private static (string Avg, string Peak) TimingTexts(IEnumerable<double?> values)
+    {
+        List<double> present = values
+            .Where(v => v.HasValue)
+            .Select(v => v!.Value)
+            .ToList();
+        if (present.Count == 0)
+        {
+            return ("—", "—");
+        }
+
+        double avg = present.Average();
+        double peak = present.Max();
+        return (avg.ToString("F3", CultureInfo.InvariantCulture) + " ms",
+                peak.ToString("F3", CultureInfo.InvariantCulture) + " ms");
+    }
+
     private void ClearValues(string status)
     {
         StatusText = status;
@@ -323,6 +362,12 @@ public sealed class LightingTabViewModel : ObservableObject
         CpuText = "—";
         MaskText = "—";
         CompositeText = "—";
+        CpuAvgText = "—";
+        CpuPeakText = "—";
+        MaskAvgText = "—";
+        MaskPeakText = "—";
+        CompositeAvgText = "—";
+        CompositePeakText = "—";
         IsOverBudget = false;
     }
 }

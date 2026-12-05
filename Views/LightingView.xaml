@@ -158,19 +158,66 @@
 
             <Border Grid.Column="2" BorderBrush="#DDD" BorderThickness="1"
                     Background="#FFFFFF">
-                <StackPanel Margin="12">
-                    <TextBlock Text="CPU 耗时" Foreground="#666" FontWeight="SemiBold"
-                               Margin="0,0,0,10"/>
-                    <TextBlock Text="光照 CPU" Foreground="#999"/>
-                    <TextBlock Text="{Binding CpuText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="遮蔽" Foreground="#999" Margin="0,8,0,0"/>
-                    <TextBlock Text="{Binding MaskText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="合成" Foreground="#999" Margin="0,8,0,0"/>
-                    <TextBlock Text="{Binding CompositeText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="CPU 提交耗时，不是 GPU 执行时间"
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="CPU 耗时"
+                               Foreground="#666" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="当前"
+                               Foreground="#999" FontSize="11" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="30s 平均"
+                               Foreground="#999" FontSize="11" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Row="1" Grid.Column="3" Text="30s 尖峰"
+                               Foreground="#999" FontSize="11" HorizontalAlignment="Right"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="光照 CPU"
+                               Foreground="#999" Margin="0,6,8,0"/>
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CpuText}"
+                               FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
+                               Margin="0,6,4,0"/>
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding CpuAvgText}"
+                               FontSize="13" HorizontalAlignment="Right" Margin="0,6,4,0"/>
+                    <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding CpuPeakText}"
+                               FontSize="13" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="遮蔽"
+                               Foreground="#999" Margin="0,6,8,0"/>
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding MaskText}"
+                               FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
+                               Margin="0,6,4,0"/>
+                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding MaskAvgText}"
+                               FontSize="13" HorizontalAlignment="Right" Margin="0,6,4,0"/>
+                    <TextBlock Grid.Row="3" Grid.Column="3" Text="{Binding MaskPeakText}"
+                               FontSize="13" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="合成"
+                               Foreground="#999" Margin="0,6,8,0"/>
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CompositeText}"
+                               FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
+                               Margin="0,6,4,0"/>
+                    <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding CompositeAvgText}"
+                               FontSize="13" HorizontalAlignment="Right" Margin="0,6,4,0"/>
+                    <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding CompositePeakText}"
+                               FontSize="13" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+
+                    <TextBlock Grid.Row="5" Grid.ColumnSpan="4"
+                               Text="CPU 提交耗时，不是 GPU 执行时间"
                                Foreground="#AAA" FontSize="11" TextWrapping="Wrap"
                                Margin="0,12,0,0"/>
-                </StackPanel>
+                </Grid>
             </Border>
         </Grid>
     </Grid>
