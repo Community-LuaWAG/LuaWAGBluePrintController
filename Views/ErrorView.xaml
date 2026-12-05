@@ -175,6 +175,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,0,0,4">
+                                        <TextBlock Text="{Binding IndexText}" Foreground="#999" FontSize="11"/>
                                         <TextBlock Text="{Binding Location}" FontFamily="Consolas"
                                                    TextWrapping="Wrap">
                                             <TextBlock.Style>

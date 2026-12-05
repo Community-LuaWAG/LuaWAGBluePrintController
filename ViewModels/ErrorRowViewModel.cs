@@ -57,7 +57,7 @@ public sealed class ErrorRowViewModel : ObservableObject
         _userLine = row.UserLine;
         _userSourceLine = row.UserSourceLine;
         _stack = (row.Stack ?? new List<ErrorStackFrame>())
-            .Select(frame => new StackFrameViewModel(frame))
+            .Select((frame, index) => new StackFrameViewModel(frame, index))
             .ToList();
         _stackTruncated = row.StackTruncated;
         _count = 1;
@@ -129,7 +129,7 @@ public sealed class ErrorRowViewModel : ObservableObject
         _userLine = row.UserLine;
         _userSourceLine = row.UserSourceLine;
         _stack = (row.Stack ?? new List<ErrorStackFrame>())
-            .Select(frame => new StackFrameViewModel(frame))
+            .Select((frame, index) => new StackFrameViewModel(frame, index))
             .ToList();
         _stackTruncated = row.StackTruncated;
 

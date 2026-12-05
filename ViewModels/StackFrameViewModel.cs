@@ -5,8 +5,9 @@ namespace LuaWAGBluePrintController.ViewModels;
 /// <summary>错误页右侧调用栈的一帧。</summary>
 public sealed class StackFrameViewModel
 {
-    public StackFrameViewModel(ErrorStackFrame frame)
+    public StackFrameViewModel(ErrorStackFrame frame, int index)
     {
+        Index = index;
         File = frame.File;
         Line = frame.Line;
         Func = frame.Func;
@@ -15,6 +16,8 @@ public sealed class StackFrameViewModel
         External = frame.External;
     }
 
+    public int Index { get; }
+    public string IndexText => $"{Index + 1}.";
     public string File { get; }
     public int? Line { get; }
     public string Func { get; }
