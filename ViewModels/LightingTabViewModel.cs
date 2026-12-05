@@ -21,6 +21,10 @@ public sealed class LightingTabViewModel : ObservableObject
 
     private readonly Queue<PerfSample> _history = new();
     private readonly ObservableCollection<LightEventViewModel> _events = new();
+    private IReadOnlyList<LightEventViewModel> _filteredEvents = Array.Empty<LightEventViewModel>();
+    private IReadOnlyList<LightEventViewModel> _activeEvents = Array.Empty<LightEventViewModel>();
+    private IReadOnlyList<LightEventViewModel> _filteredActiveEvents = Array.Empty<LightEventViewModel>();
+    private string _eventFilter = "全部";
     private ActiveEvent? _activeLights;
     private ActiveEvent? _activeCommits;
     private ActiveEvent? _activeFill;
@@ -30,8 +34,14 @@ public sealed class LightingTabViewModel : ObservableObject
     private LightChartFrame _chartFrame = LightChartFrame.Empty();
     private IReadOnlyList<LightEntry> _snapshotLights = Array.Empty<LightEntry>();
     private IReadOnlyList<LightRowViewModel> _snapshotRows = Array.Empty<LightRowViewModel>();
+    private IReadOnlyList<LightEntry> _latestSnapshotLights = Array.Empty<LightEntry>();
     private LightRowViewModel? _selectedLightRow;
     private bool _hasSnapshot;
+    private bool _snapshotFrozen;
+    private long _latestSnapshotT;
+    private long _displaySnapshotT;
+    private string _snapshotTimeText = "—";
+    private string _snapshotAgeText = "—";
     private int? _lastLightCount;
     private bool _lastLightsTruncated;
     private string _statusText = "（无 perf 数据）";
@@ -57,12 +67,44 @@ public sealed class LightingTabViewModel : ObservableObject
     public event EventHandler? ChartChanged;
 
     public ObservableCollection<LightEventViewModel> Events => _events;
-    public bool HasEvents => _events.Count > 0;
+    public IReadOnlyList<LightEventViewModel> FilteredEvents => _filteredEvents;
+    public IReadOnlyList<LightEventViewModel> ActiveEvents => _activeEvents;
+    public IReadOnlyList<LightEventViewModel> FilteredActiveEvents => _filteredActiveEvents;
+    public string[] EventFilterOptions { get; } = { "全部", "光源", "合成", "填充" };
+    public bool HasEvents => _filteredEvents.Count > 0;
+    public bool HasActiveEvents => _filteredActiveEvents.Count > 0;
+
+    public string EventFilter
+    {
+        get => _eventFilter;
+        set
+        {
+            if (Set(ref _eventFilter, value))
+            {
+                ApplyEventFilter();
+            }
+        }
+    }
 
     public LightChartFrame ChartFrame => _chartFrame;
     public IReadOnlyList<LightEntry> SnapshotLights => _snapshotLights;
     public IReadOnlyList<LightRowViewModel> SnapshotRows => _snapshotRows;
     public bool HasSnapshot => _hasSnapshot;
+    public string SnapshotTimeText => _snapshotTimeText;
+    public string SnapshotAgeText => _snapshotAgeText;
+
+    public bool IsSnapshotFrozen
+    {
+        get => _snapshotFrozen;
+        set
+        {
+            if (Set(ref _snapshotFrozen, value) && !value &&
+                _latestSnapshotLights.Count > 0)
+            {
+                ApplySnapshot(_latestSnapshotLights, _latestSnapshotT);
+            }
+        }
+    }
 
     public LightRowViewModel? SelectedLightRow
     {
@@ -112,19 +154,14 @@ public sealed class LightingTabViewModel : ObservableObject
 
         if (sample.Lights is { } lights)
         {
-            int selectedIndex = _selectedLightRow?.Index ?? -1;
-            _snapshotLights = lights;
+            _latestSnapshotLights = lights;
+            _latestSnapshotT = sample.T;
             _hasSnapshot = true;
-            _lastLightCount = lights.Count;
             _lastLightsTruncated = sample.LightsTruncated;
-            _snapshotRows = lights
-                .Select((entry, index) => new LightRowViewModel(entry, index))
-                .ToList();
-            SelectedLightRow = selectedIndex >= 0 && selectedIndex < _snapshotRows.Count
-                ? _snapshotRows[selectedIndex]
-                : _snapshotRows.FirstOrDefault();
-            OnPropertyChanged(nameof(SnapshotRows));
-            OnPropertyChanged(nameof(SelectedLightRow));
+            if (!_snapshotFrozen)
+            {
+                ApplySnapshot(lights, sample.T);
+            }
         }
 
         _chartDirty = true;
@@ -133,10 +170,12 @@ public sealed class LightingTabViewModel : ObservableObject
     /// <summary>每轮轮询结束时调用一次。</summary>
     public void Refresh()
     {
+        UpdateSnapshotAge();
         if (_latest is not { } sample)
         {
             ClearValues("（无 perf 数据）");
             RebuildChartIfDirty();
+            ApplyEventFilter();
             return;
         }
 
@@ -144,6 +183,7 @@ public sealed class LightingTabViewModel : ObservableObject
         {
             ClearValues("当前引擎未导出光照字段。");
             RebuildChartIfDirty();
+            ApplyEventFilter();
             return;
         }
 
@@ -185,6 +225,7 @@ public sealed class LightingTabViewModel : ObservableObject
         BudgetText = over == 0 ? "正常" : $"超 {over} 项";
 
         RebuildChartIfDirty();
+        ApplyEventFilter();
     }
 
     /// <summary>供图表悬停：按时间找最近 raw 样本。</summary>
@@ -215,8 +256,14 @@ public sealed class LightingTabViewModel : ObservableObject
         _latestT = 0;
         _snapshotLights = Array.Empty<LightEntry>();
         _snapshotRows = Array.Empty<LightRowViewModel>();
+        _latestSnapshotLights = Array.Empty<LightEntry>();
         SelectedLightRow = null;
         _hasSnapshot = false;
+        _snapshotFrozen = false;
+        _latestSnapshotT = 0;
+        _displaySnapshotT = 0;
+        _snapshotTimeText = "—";
+        _snapshotAgeText = "—";
         _lastLightCount = null;
         _lastLightsTruncated = false;
         _chartDirty = false;
@@ -224,7 +271,93 @@ public sealed class LightingTabViewModel : ObservableObject
         ClearValues("（无 perf 数据）");
         OnPropertyChanged(nameof(Events));
         OnPropertyChanged(nameof(HasEvents));
+        OnPropertyChanged(nameof(SnapshotTimeText));
+        OnPropertyChanged(nameof(SnapshotAgeText));
+        OnPropertyChanged(nameof(IsSnapshotFrozen));
+        ApplyEventFilter();
         ChartChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ApplyEventFilter()
+    {
+        _activeEvents = BuildActiveEvents();
+        _filteredEvents = Filter(_events);
+        _filteredActiveEvents = Filter(_activeEvents);
+        OnPropertyChanged(nameof(FilteredEvents));
+        OnPropertyChanged(nameof(FilteredActiveEvents));
+        OnPropertyChanged(nameof(HasEvents));
+        OnPropertyChanged(nameof(HasActiveEvents));
+    }
+
+    private IReadOnlyList<LightEventViewModel> BuildActiveEvents()
+    {
+        var active = new List<LightEventViewModel>();
+        AddActive(active, _activeLights, "光源超预算", "盏");
+        AddActive(active, _activeCommits, "合成超预算", "次");
+        AddActive(active, _activeFill, "填充超预算", "×");
+        return active;
+    }
+
+    private void AddActive(List<LightEventViewModel> list, ActiveEvent? active,
+                           string type, string unit)
+    {
+        if (active is null || _latestT < active.StartT)
+        {
+            return;
+        }
+
+        double duration = (_latestT - active.StartT) / 1000.0;
+        list.Add(new LightEventViewModel(
+            DateTimeOffset.FromUnixTimeMilliseconds(active.StartT).LocalDateTime
+                .ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+            type,
+            duration.ToString("F1", CultureInfo.InvariantCulture) + " s",
+            active.Peak.ToString(unit == "×" ? "F1" : "F0", CultureInfo.InvariantCulture)
+                + " " + unit));
+    }
+
+    private IReadOnlyList<LightEventViewModel> Filter(
+        IEnumerable<LightEventViewModel> source)
+    {
+        if (_eventFilter == "全部")
+        {
+            return source.ToList();
+        }
+        return source.Where(e => e.Type.StartsWith(_eventFilter, StringComparison.Ordinal))
+            .ToList();
+    }
+
+    private void ApplySnapshot(IReadOnlyList<LightEntry> lights, long snapshotT)
+    {
+        int selectedIndex = _selectedLightRow?.Index ?? -1;
+        _snapshotLights = lights;
+        _snapshotRows = lights
+            .Select((entry, index) => new LightRowViewModel(entry, index))
+            .ToList();
+        _displaySnapshotT = snapshotT;
+        _lastLightCount = lights.Count;
+        _snapshotTimeText = DateTimeOffset.FromUnixTimeMilliseconds(snapshotT)
+            .LocalDateTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        SelectedLightRow = selectedIndex >= 0 && selectedIndex < _snapshotRows.Count
+            ? _snapshotRows[selectedIndex]
+            : _snapshotRows.FirstOrDefault();
+        OnPropertyChanged(nameof(SnapshotRows));
+        OnPropertyChanged(nameof(SnapshotTimeText));
+        OnPropertyChanged(nameof(SelectedLightRow));
+    }
+
+    private void UpdateSnapshotAge()
+    {
+        if (_displaySnapshotT <= 0 || _latestT < _displaySnapshotT)
+        {
+            _snapshotAgeText = "—";
+        }
+        else
+        {
+            double seconds = (_latestT - _displaySnapshotT) / 1000.0;
+            _snapshotAgeText = seconds.ToString("F1", CultureInfo.InvariantCulture) + " s 前";
+        }
+        OnPropertyChanged(nameof(SnapshotAgeText));
     }
 
     private void ProcessEvents(PerfSample sample)

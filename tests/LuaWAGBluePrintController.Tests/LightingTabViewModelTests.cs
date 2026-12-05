@@ -127,6 +127,56 @@ public sealed class LightingTabViewModelTests
     }
 
     [Fact]
+    public void ActiveEventIsVisibleBeforeRecovery()
+    {
+        var vm = new LightingTabViewModel();
+        vm.Append(Sample(lights: 300, t: 1000));
+        vm.Refresh();
+
+        Assert.True(vm.HasActiveEvents);
+        LightEventViewModel active = Assert.Single(vm.FilteredActiveEvents);
+        Assert.Equal("光源超预算", active.Type);
+        Assert.Empty(vm.FilteredEvents);
+    }
+
+    [Fact]
+    public void EventTypeFilterAppliesToCompletedEvents()
+    {
+        var vm = new LightingTabViewModel();
+        vm.Append(Sample(lights: 300, commits: 1, t: 1000));
+        vm.Append(Sample(lights: 2, commits: 1, t: 2000));
+        vm.Append(Sample(lights: 2, commits: 9, t: 3000));
+        vm.Append(Sample(lights: 2, commits: 1, t: 4000));
+        vm.Refresh();
+
+        Assert.Equal(2, vm.FilteredEvents.Count);
+        vm.EventFilter = "光源";
+        Assert.Single(vm.FilteredEvents);
+        Assert.Equal("光源超预算", vm.FilteredEvents[0].Type);
+        vm.EventFilter = "合成";
+        Assert.Single(vm.FilteredEvents);
+        Assert.Equal("合成超预算", vm.FilteredEvents[0].Type);
+    }
+
+    [Fact]
+    public void FrozenSnapshotKeepsRowsAndAge()
+    {
+        var vm = new LightingTabViewModel();
+        vm.Append(Sample(t: 1000, lightEntries: 4));
+        vm.Refresh();
+        vm.IsSnapshotFrozen = true;
+
+        vm.Append(Sample(t: 3000, lightEntries: 5));
+        vm.Refresh();
+
+        Assert.Equal(4, vm.SnapshotRows.Count);
+        Assert.Contains("s 前", vm.SnapshotAgeText);
+
+        vm.IsSnapshotFrozen = false;
+        Assert.Equal(5, vm.SnapshotRows.Count);
+    }
+
+    [Fact]
     public void ClearReturnsToEmptyState()
     {
         var vm = new LightingTabViewModel();

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Media;
 
 using LuaWAGBluePrintController.Protocol;
 
@@ -29,6 +30,20 @@ public sealed class LightRowViewModel
         string.Format(CultureInfo.InvariantCulture, "{0:F2}", Entry.Intensity);
     public string DepthText => Entry.Depth.ToString(CultureInfo.InvariantCulture);
     public string ColorText => $"0x{Entry.Color:X8}";
+
+    public Brush ColorBrush
+    {
+        get
+        {
+            var brush = new SolidColorBrush(Color.FromArgb(
+                (byte)((Entry.Color >> 24) & 0xFF),
+                (byte)((Entry.Color >> 16) & 0xFF),
+                (byte)((Entry.Color >> 8) & 0xFF),
+                (byte)(Entry.Color & 0xFF)));
+            brush.Freeze();
+            return brush;
+        }
+    }
     public string AngleText => string.Format(CultureInfo.InvariantCulture, "{0:F1}°", Entry.Angle);
     public string SpreadText => string.Format(CultureInfo.InvariantCulture, "{0:F1}°", Entry.Spread);
     public string SoftnessText => string.Format(CultureInfo.InvariantCulture, "{0:F2}", Entry.Softness);
