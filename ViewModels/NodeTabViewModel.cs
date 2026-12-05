@@ -70,6 +70,9 @@ public sealed class NodeTabViewModel : ObservableObject
     private LivenessKind _engineLiveness = LivenessKind.Unknown;
     private string? _pendingJumpTarget;
     private DateTime _pendingJumpAtUtc;
+    private DateTime _stateWriteUtc;
+    private bool _currentInList;
+    private string _visibleCountText = "0 / 0";
 
     private const double JumpVerifySeconds = 1.0;
 
@@ -106,6 +109,7 @@ public sealed class NodeTabViewModel : ObservableObject
             if (Set(ref _searchText, value))
             {
                 Filtered.Refresh();
+                UpdateVisibleCount();
             }
         }
     }
@@ -159,6 +163,7 @@ public sealed class NodeTabViewModel : ObservableObject
     public string EngineStateText => _engineStateText;
     public string AlertText => _alertText;
     public bool HasAlert => _alertText.Length > 0;
+    public string VisibleCountText { get => _visibleCountText; private set => Set(ref _visibleCountText, value); }
 
     /// <summary>绑定检查器 exe；scan.json 固定在它的同级目录。</summary>
     public void SetInspector(string inspectorPath)
@@ -230,22 +235,18 @@ public sealed class NodeTabViewModel : ObservableObject
         {
             if (_debugDirectory.Length == 0 || !File.Exists(path))
             {
-                CurrentNodeText = "当前：—";
+                _stateWriteUtc = default;
                 read = true;
             }
             else
             {
+                _stateWriteUtc = File.GetLastWriteTimeUtc(path);
                 using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
                 if (doc.RootElement.ValueKind == JsonValueKind.Object &&
                     doc.RootElement.TryGetProperty("node", out JsonElement node) &&
                     node.ValueKind == JsonValueKind.String)
                 {
                     current = node.GetString() ?? string.Empty;
-                    CurrentNodeText = "当前：" + current;
-                }
-                else
-                {
-                    CurrentNodeText = "当前：—（state.json 没有 node）";
                 }
                 read = true;
             }
@@ -259,17 +260,42 @@ public sealed class NodeTabViewModel : ObservableObject
         {
             _currentNode = current ?? string.Empty;
             ApplyCurrentHighlight();
+            UpdateCurrentNodeText();
         }
         CheckPendingJump(_currentNode);
     }
 
     private void ApplyCurrentHighlight()
     {
+        _currentInList = false;
         foreach (NodeRowView row in _nodes)
         {
-            row.IsCurrent = _currentNode.Length > 0 &&
-                            string.Equals(row.Id, _currentNode, StringComparison.Ordinal);
+            bool isCurrent = _currentNode.Length > 0 &&
+                             string.Equals(row.Id, _currentNode, StringComparison.Ordinal);
+            row.IsCurrent = isCurrent;
+            _currentInList |= isCurrent;
         }
+    }
+
+    private void UpdateCurrentNodeText()
+    {
+        if (_currentNode.Length == 0)
+        {
+            CurrentNodeText = _stateWriteUtc == default
+                ? "当前：—"
+                : "当前：—（state.json 没有 node）";
+            return;
+        }
+
+        string age = string.Empty;
+        if (_stateWriteUtc != default)
+        {
+            double seconds = Math.Max(0, (DateTime.UtcNow - _stateWriteUtc).TotalSeconds);
+            age = $"（{seconds:F1} 秒前）";
+        }
+
+        string missing = _currentInList ? string.Empty : "（不在 scan.json 清单里）";
+        CurrentNodeText = "当前：" + _currentNode + age + missing;
     }
 
     private void CheckPendingJump(string currentNode)
@@ -361,14 +387,20 @@ public sealed class NodeTabViewModel : ObservableObject
                                            kind, cluster, entry, terminal));
             }
 
+            string? selectedId = SelectedNode?.Id;
             _nodes.Clear();
             foreach (NodeRowView row in parsed)
             {
                 _nodes.Add(row);
             }
+            SelectedNode = selectedId is null
+                ? null
+                : _nodes.FirstOrDefault(n => string.Equals(n.Id, selectedId,
+                                                          StringComparison.Ordinal));
             OnPropertyChanged(nameof(HasNodes));
 
             ApplyCurrentHighlight();
+            UpdateCurrentNodeText();
             SummaryText = BuildSummary(root, parsed.Count);
             StatusText = $"已加载 {parsed.Count} 个结点 · "
                          + File.GetLastWriteTime(ScanPath).ToString("yyyy-MM-dd HH:mm:ss");
@@ -377,11 +409,18 @@ public sealed class NodeTabViewModel : ObservableObject
                 StatusText += " · " + _inspectorWarningText;
             }
             Filtered.Refresh();
+            UpdateVisibleCount();
         }
         catch (Exception ex)
         {
             StatusText = "scan.json 读取/解析失败；保留旧清单：" + ex.Message;
         }
+    }
+
+    private void UpdateVisibleCount()
+    {
+        int visible = Filtered.Cast<object>().Count();
+        VisibleCountText = $"{visible} / {_nodes.Count}";
     }
 
     private string BuildSummary(JsonElement root, int loaded)

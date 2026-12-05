@@ -64,6 +64,59 @@ public sealed class NodeTabViewModelTests
     }
 
     [Fact]
+    public void SearchCountAndReloadSelectionArePreserved()
+    {
+        string dir = TempDir();
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "LuminosaGraphNodeInspector.exe"), "");
+            File.WriteAllText(Path.Combine(dir, "scan.json"), ScanJson(1, "a", "b"));
+
+            var vm = new NodeTabViewModel();
+            vm.SetInspector(Path.Combine(dir, "LuminosaGraphNodeInspector.exe"));
+            Assert.Equal("2 / 2", vm.VisibleCountText);
+
+            vm.SearchText = "b";
+            Assert.Equal("1 / 2", vm.VisibleCountText);
+            vm.SearchText = string.Empty;
+            Assert.Equal("2 / 2", vm.VisibleCountText);
+
+            vm.SelectedNode = vm.Nodes.Single(n => n.Id == "a");
+            vm.LoadScan();
+            Assert.Equal("a", vm.SelectedNode?.Id);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CurrentNodeShowsAgeAndMissingFromList()
+    {
+        string dir = TempDir();
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "LuminosaGraphNodeInspector.exe"), "");
+            File.WriteAllText(Path.Combine(dir, "scan.json"), ScanJson(1, "a"));
+            File.WriteAllText(Path.Combine(dir, "state.json"), "{\"node\":\"b\"}");
+
+            var vm = new NodeTabViewModel();
+            vm.SetInspector(Path.Combine(dir, "LuminosaGraphNodeInspector.exe"));
+            vm.SetDebugDirectory(dir);
+            vm.RefreshCurrentNode();
+
+            Assert.Contains("当前：b", vm.CurrentNodeText);
+            Assert.Contains("秒前", vm.CurrentNodeText);
+            Assert.Contains("不在 scan.json 清单里", vm.CurrentNodeText);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void JumpRequiresReachableEngine()
     {
         string dir = TempDir();
