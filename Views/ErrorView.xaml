@@ -5,7 +5,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
 
-    <Grid Margin="12" MaxWidth="650" HorizontalAlignment="Left">
+    <Grid Margin="12" MaxWidth="660" HorizontalAlignment="Left">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -55,9 +55,18 @@
 
         <Grid Grid.Row="4">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="*" MinWidth="180"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="300" MinWidth="120"/>
             </Grid.ColumnDefinitions>
+
+            <GridSplitter Grid.Column="1" Width="5"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          Background="#DDD"
+                          Cursor="SizeWE"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"/>
 
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>
@@ -123,8 +132,8 @@
                            Margin="24"/>
             </Grid>
 
-            <Border Grid.Column="1" BorderBrush="#DDD" BorderThickness="1,0,0,0"
-                    Padding="10,4,0,0" Margin="8,0,0,0">
+            <Border Grid.Column="2" BorderBrush="#DDD" BorderThickness="0,0,0,0"
+                    Padding="10,4,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Text="详情" FontWeight="Bold" Margin="0,0,0,6"/>
