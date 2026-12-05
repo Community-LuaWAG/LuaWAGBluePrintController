@@ -48,6 +48,8 @@ public sealed class LightingTabViewModelTests
         Assert.Equal("0.42×", vm.FillText);
         Assert.Equal("正常", vm.BudgetText);
         Assert.False(vm.IsOverBudget);
+        Assert.True(vm.ChartFrame.HasData);
+        Assert.Equal(1, vm.ChartFrame.SourceCount);
     }
 
     [Fact]
