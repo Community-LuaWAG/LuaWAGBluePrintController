@@ -1,4 +1,4 @@
-<UserControl x:Class="LuaWAGBluePrintController.Views.NodeView"
+﻿<UserControl x:Class="LuaWAGBluePrintController.Views.NodeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="12">
@@ -14,27 +14,27 @@
                        FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <TextBlock Text="检查器：" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding InspectorPath}" Foreground="#666"
+                <TextBlock Text="{Binding InspectorPath}" Foreground="{DynamicResource TextSecondaryBrush}"
                            VerticalAlignment="Center" Margin="0,0,8,0"
                            TextTrimming="CharacterEllipsis" MaxWidth="520"/>
                 <Button Content="选检查器 exe…" Padding="10,2" Click="OnPickInspector"/>
                 <Button Content="重新加载" Padding="10,2" Margin="8,0,0,0"
                         Command="{Binding ReloadCommand}"/>
             </StackPanel>
-            <TextBlock Text="{Binding InspectorWarningText}" Foreground="#B36B00"
+            <TextBlock Text="{Binding InspectorWarningText}" Foreground="{DynamicResource WarningBrush}"
                        TextWrapping="Wrap" Margin="0,0,0,4"/>
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="搜索 id / kind / cluster：" VerticalAlignment="Center"/>
                 <TextBox Width="240" Margin="6,0,0,0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
                 <TextBlock Text="{Binding VisibleCountText}" Margin="10,0,0,0"
-                           Foreground="#888" VerticalAlignment="Center"/>
+                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                 <TextBlock Text="{Binding CurrentNodeText}" Margin="16,0,0,0"
-                           Foreground="#1565C0" FontWeight="Bold" VerticalAlignment="Center"/>
+                           Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center"/>
                 <TextBlock Text="{Binding EngineStateText}" Margin="16,0,0,0"
-                           Foreground="#666" VerticalAlignment="Center"/>
+                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
             </StackPanel>
-            <TextBlock Text="{Binding AlertText}" Foreground="#C33"
+            <TextBlock Text="{Binding AlertText}" Foreground="{DynamicResource ErrorBrush}"
                        TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
 
@@ -69,7 +69,7 @@
                                     <Setter Property="Background" Value="Transparent"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                            <Setter Property="Background" Value="#E3F2FD"/>
+                                            <Setter Property="Background" Value="{DynamicResource SelectionBackgroundBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -98,10 +98,10 @@
                      Text="{Binding ManualId, UpdateSourceTrigger=PropertyChanged}"/>
             <Button Content="跳转" Padding="14,2" Command="{Binding JumpCommand}"/>
             <TextBlock Text="（手动 ID 优先；双击列表行也可跳转）"
-                       Foreground="#888" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                       Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
         </StackPanel>
 
-        <Border Grid.Row="3" BorderBrush="#DDD" BorderThickness="0,1,0,0"
+        <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
                 Padding="0,6,0,0" Margin="0,8,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -109,10 +109,11 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding StatusText}"
-                           Foreground="#777" TextTrimming="CharacterEllipsis"/>
+                           Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Grid.Column="1" Text="{Binding SummaryText}"
-                           Foreground="#555" Margin="12,0,0,0"/>
+                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0"/>
             </Grid>
         </Border>
     </Grid>
 </UserControl>
+

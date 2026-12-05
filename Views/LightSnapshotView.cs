@@ -13,9 +13,9 @@ namespace LuaWAGBluePrintController.Views;
 /// </summary>
 public sealed class LightSnapshotView : FrameworkElement
 {
-    private static readonly Brush LabelBrush = MakeBrush(Color.FromRgb(0x66, 0x66, 0x66));
-    private static readonly Pen GridPen = MakePen(Color.FromRgb(0xEE, 0xEE, 0xEE), 1);
-    private static readonly Pen AxisPen = MakePen(Color.FromRgb(0xDD, 0xDD, 0xDD), 1);
+    private static Brush LabelBrush => ThemeManager.Brush("TextMutedBrush", Color.FromRgb(0x66, 0x66, 0x66));
+    private static Pen GridPen => ThemeManager.Pen("GridMinorBrush", Color.FromRgb(0xEE, 0xEE, 0xEE), 1);
+    private static Pen AxisPen => ThemeManager.Pen("BorderBrush", Color.FromRgb(0xDD, 0xDD, 0xDD), 1);
     private static readonly Typeface Face = new("Segoe UI");
     private IReadOnlyList<LightEntry> _lights = Array.Empty<LightEntry>();
     private LightEntry? _selectedLight;
@@ -25,6 +25,7 @@ public sealed class LightSnapshotView : FrameworkElement
         SnapsToDevicePixels = true;
         ClipToBounds = true;
         MinHeight = 180;
+        ThemeManager.ThemeChanged += (_, _) => InvalidateVisual();
     }
 
     public IReadOnlyList<LightEntry> Lights
@@ -64,7 +65,8 @@ public sealed class LightSnapshotView : FrameworkElement
             return;
         }
 
-        dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, w, h));
+        dc.DrawRectangle(ThemeManager.Brush("SurfaceBrush", Colors.White), null,
+                         new Rect(0, 0, w, h));
         double dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         if (_lights.Count == 0)
         {
@@ -113,7 +115,8 @@ public sealed class LightSnapshotView : FrameworkElement
             dc.DrawEllipse(fill, new Pen(border, 1), p, radius, radius);
             if (ReferenceEquals(light, _selectedLight))
             {
-                dc.DrawEllipse(null, new Pen(Brushes.DarkOrange, 2.5),
+                dc.DrawEllipse(null,
+                    new Pen(ThemeManager.Brush("WarningBrush", Colors.DarkOrange), 2.5),
                     p, radius + 3, radius + 3);
             }
         }

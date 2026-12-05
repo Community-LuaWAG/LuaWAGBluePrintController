@@ -9,6 +9,36 @@
                 <Setter Property="Padding" Value="12,5"/>
                 <Setter Property="MinWidth" Value="78"/>
                 <Setter Property="Margin" Value="0,0,2,0"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabItem">
+                            <Border x:Name="TabBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter ContentSource="Header"
+                                                  TextElement.Foreground="{TemplateBinding Foreground}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="TabBorder" Property="Background"
+                                            Value="{DynamicResource AccentSoftBrush}"/>
+                                    <Setter Property="Foreground"
+                                            Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="TabBorder" Property="Background"
+                                            Value="{DynamicResource HoverBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
                 <Setter Property="HeaderTemplate">
                     <Setter.Value>
                         <DataTemplate>
@@ -27,9 +57,9 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="1" BorderBrush="#DDD" BorderThickness="1"
-                Background="#FAFAFA" Padding="12" Margin="0,0,0,12">
-            <TextBlock Text="{Binding StatusText}" Foreground="#777" TextWrapping="Wrap"/>
+        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                Background="{DynamicResource SurfaceAltBrush}" Padding="12" Margin="0,0,0,12">
+            <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
         </Border>
 
         <Grid Grid.Row="2">
@@ -44,94 +74,94 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Grid.Column="0" BorderBrush="#EEE" BorderThickness="1"
+            <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource GridMinorBrush}" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="本帧峰值光源" Foreground="#999" TextWrapping="Wrap"
+                    <TextBlock Text="本帧峰值光源" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap"
                                ToolTip="本帧最大提交光源数，不是场景灯光总数；预算 256。"/>
                     <TextBlock Text="{Binding LightsText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="预算 256" Foreground="#AAA" FontSize="11"/>
+                    <TextBlock Text="预算 256" Foreground="{DynamicResource TextFaintBrush}" FontSize="11"/>
                 </StackPanel>
             </Border>
 
-            <Border Grid.Row="0" Grid.Column="1" BorderBrush="#EEE" BorderThickness="1"
+            <Border Grid.Row="0" Grid.Column="1" BorderBrush="{DynamicResource GridMinorBrush}" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="遮挡者（池内存活）" Foreground="#999" TextWrapping="Wrap"
+                    <TextBlock Text="遮挡者（池内存活）" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap"
                                ToolTip="遮挡者池当前存活数，不是本帧遮挡绘制次数。"/>
                     <TextBlock Text="{Binding OccludersText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="当前存活数" Foreground="#AAA" FontSize="11"/>
+                    <TextBlock Text="当前存活数" Foreground="{DynamicResource TextFaintBrush}" FontSize="11"/>
                 </StackPanel>
             </Border>
 
-            <Border Grid.Row="0" Grid.Column="2" BorderBrush="#EEE" BorderThickness="1"
+            <Border Grid.Row="0" Grid.Column="2" BorderBrush="{DynamicResource GridMinorBrush}" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="本帧合成次数" Foreground="#999" TextWrapping="Wrap"
+                    <TextBlock Text="本帧合成次数" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap"
                                ToolTip="本帧 light.commit 次数；预算 8。不是带数或 draw call。"/>
                     <TextBlock Text="{Binding CommitsText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="预算 8" Foreground="#AAA" FontSize="11"/>
+                    <TextBlock Text="预算 8" Foreground="{DynamicResource TextFaintBrush}" FontSize="11"/>
                 </StackPanel>
             </Border>
 
-            <Border Grid.Row="0" Grid.Column="3" BorderBrush="#EEE" BorderThickness="1"
+            <Border Grid.Row="0" Grid.Column="3" BorderBrush="{DynamicResource GridMinorBrush}" BorderThickness="1"
                     Padding="10" Margin="0,0,0,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="预算状态" Foreground="#999" TextWrapping="Wrap"
+                    <TextBlock Text="预算状态" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap"
                                ToolTip="三项阈值：光源 &gt; 256、合成 &gt; 8、填充 &gt; 32×；显示当前是否超。"/>
                     <TextBlock Text="{Binding BudgetText}" FontSize="20" FontWeight="SemiBold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#2E7D32"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsOverBudget}" Value="True">
-                                        <Setter Property="Foreground" Value="#C62828"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <TextBlock Text="光源 / 合成 / 填充" Foreground="#AAA" FontSize="11"/>
+                    <TextBlock Text="光源 / 合成 / 填充" Foreground="{DynamicResource TextFaintBrush}" FontSize="11"/>
                 </StackPanel>
             </Border>
 
-            <Border Grid.Row="1" Grid.Column="0" BorderBrush="#EEE" BorderThickness="1"
+            <Border Grid.Row="1" Grid.Column="0" BorderBrush="{DynamicResource GridMinorBrush}" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="曝光" Foreground="#999" TextWrapping="Wrap"
+                    <TextBlock Text="曝光" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap"
                                ToolTip="全局曝光值，每帧一个。"/>
                     <TextBlock Text="{Binding ExposureText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="全局曝光" Foreground="#AAA" FontSize="11"/>
+                    <TextBlock Text="全局曝光" Foreground="{DynamicResource TextFaintBrush}" FontSize="11"/>
                 </StackPanel>
             </Border>
 
-            <Border Grid.Row="1" Grid.Column="1" BorderBrush="#EEE" BorderThickness="1"
+            <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource GridMinorBrush}" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="带" Foreground="#999" TextWrapping="Wrap"
+                    <TextBlock Text="带" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap"
                                ToolTip="本帧声明的 band 数，不是 commit 次数。"/>
                     <TextBlock Text="{Binding BandsText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="本帧声明" Foreground="#AAA" FontSize="11"/>
+                    <TextBlock Text="本帧声明" Foreground="{DynamicResource TextFaintBrush}" FontSize="11"/>
                 </StackPanel>
             </Border>
 
-            <Border Grid.Row="1" Grid.Column="2" BorderBrush="#EEE" BorderThickness="1"
+            <Border Grid.Row="1" Grid.Column="2" BorderBrush="{DynamicResource GridMinorBrush}" BorderThickness="1"
                     Padding="10" Margin="0,0,8,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="逐灯数据" Foreground="#999" TextWrapping="Wrap"
+                    <TextBlock Text="逐灯数据" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap"
                                ToolTip="最近一次约 1 Hz 快照的灯条数；可能截断，不是场景灯光总数。"/>
                     <TextBlock Text="{Binding LightDataText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="最近 1 Hz 快照" Foreground="#AAA" FontSize="11"/>
+                    <TextBlock Text="最近 1 Hz 快照" Foreground="{DynamicResource TextFaintBrush}" FontSize="11"/>
                 </StackPanel>
             </Border>
 
-            <Border Grid.Row="1" Grid.Column="3" BorderBrush="#EEE" BorderThickness="1"
+            <Border Grid.Row="1" Grid.Column="3" BorderBrush="{DynamicResource GridMinorBrush}" BorderThickness="1"
                     Padding="10" Margin="0,0,0,8" MinHeight="82">
                 <StackPanel>
-                    <TextBlock Text="光图填充率" Foreground="#999" TextWrapping="Wrap"
+                    <TextBlock Text="光图填充率" Foreground="{DynamicResource TextFaintBrush}" TextWrapping="Wrap"
                                ToolTip="所有灯圆面积之和 / 光图像素；0.29× 不是 atlas 占用率；预算 32×。"/>
                     <TextBlock Text="{Binding FillText}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="预算 32×" Foreground="#AAA" FontSize="11"/>
+                    <TextBlock Text="预算 32×" Foreground="{DynamicResource TextFaintBrush}" FontSize="11"/>
                 </StackPanel>
             </Border>
         </Grid>
@@ -143,21 +173,21 @@
                 <ColumnDefinition Width="1*" MinWidth="220"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" BorderBrush="#DDD" BorderThickness="1"
-                    Background="#FFFFFF">
+            <Border Grid.Column="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                    Background="{DynamicResource SurfaceBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="预算利用率 · 最近 30 秒"
-                               Foreground="#666" Margin="10,8,10,2"/>
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,8,10,2"/>
                     <local:LightingChart Grid.Row="1" x:Name="LightingChart"/>
                 </Grid>
             </Border>
 
-            <Border Grid.Column="2" BorderBrush="#DDD" BorderThickness="1"
-                    Background="#FFFFFF">
+            <Border Grid.Column="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                    Background="{DynamicResource SurfaceBrush}">
                 <Grid Margin="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -175,16 +205,16 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="CPU 耗时"
-                               Foreground="#666" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                               Foreground="{DynamicResource TextSecondaryBrush}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                     <TextBlock Grid.Row="1" Grid.Column="1" Text="当前"
-                               Foreground="#999" FontSize="11" HorizontalAlignment="Right"/>
+                               Foreground="{DynamicResource TextFaintBrush}" FontSize="11" HorizontalAlignment="Right"/>
                     <TextBlock Grid.Row="1" Grid.Column="2" Text="30s 平均"
-                               Foreground="#999" FontSize="11" HorizontalAlignment="Right"/>
+                               Foreground="{DynamicResource TextFaintBrush}" FontSize="11" HorizontalAlignment="Right"/>
                     <TextBlock Grid.Row="1" Grid.Column="3" Text="30s 尖峰"
-                               Foreground="#999" FontSize="11" HorizontalAlignment="Right"/>
+                               Foreground="{DynamicResource TextFaintBrush}" FontSize="11" HorizontalAlignment="Right"/>
 
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="光照 CPU"
-                               Foreground="#999" Margin="0,6,8,0"/>
+                               Foreground="{DynamicResource TextFaintBrush}" Margin="0,6,8,0"/>
                     <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CpuText}"
                                FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
                                Margin="0,6,4,0"/>
@@ -194,7 +224,7 @@
                                FontSize="13" HorizontalAlignment="Right" Margin="0,6,0,0"/>
 
                     <TextBlock Grid.Row="3" Grid.Column="0" Text="遮蔽"
-                               Foreground="#999" Margin="0,6,8,0"/>
+                               Foreground="{DynamicResource TextFaintBrush}" Margin="0,6,8,0"/>
                     <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding MaskText}"
                                FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
                                Margin="0,6,4,0"/>
@@ -204,7 +234,7 @@
                                FontSize="13" HorizontalAlignment="Right" Margin="0,6,0,0"/>
 
                     <TextBlock Grid.Row="4" Grid.Column="0" Text="合成"
-                               Foreground="#999" Margin="0,6,8,0"/>
+                               Foreground="{DynamicResource TextFaintBrush}" Margin="0,6,8,0"/>
                     <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CompositeText}"
                                FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
                                Margin="0,6,4,0"/>
@@ -215,7 +245,7 @@
 
                     <TextBlock Grid.Row="5" Grid.ColumnSpan="4"
                                Text="CPU 提交耗时，不是 GPU 执行时间"
-                               Foreground="#AAA" FontSize="11" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFaintBrush}" FontSize="11" TextWrapping="Wrap"
                                Margin="0,12,0,0"/>
                 </Grid>
             </Border>
@@ -237,14 +267,14 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="逐灯快照（约 1 Hz，只显示已有字段）"
-                           Foreground="#777" VerticalAlignment="Center"/>
+                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                 <CheckBox Grid.Column="1" Content="冻结快照"
                           IsChecked="{Binding IsSnapshotFrozen, Mode=TwoWay}"
                           VerticalAlignment="Center" Margin="12,0,12,0"/>
                 <TextBlock Grid.Column="2" Text="{Binding SnapshotTimeText}"
-                           Foreground="#777" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <TextBlock Grid.Column="3" Text="{Binding SnapshotAgeText}"
-                           Foreground="#999" VerticalAlignment="Center"/>
+                           Foreground="{DynamicResource TextFaintBrush}" VerticalAlignment="Center"/>
             </Grid>
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
@@ -266,7 +296,7 @@
                                 <DataTemplate>
                                     <Border Width="14" Height="14"
                                             Background="{Binding ColorBrush}"
-                                            BorderBrush="#888" BorderThickness="1"
+                                            BorderBrush="{DynamicResource TextMutedBrush}" BorderThickness="1"
                                             VerticalAlignment="Center"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -280,8 +310,8 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <Border Grid.Column="2" BorderBrush="#DDD" BorderThickness="1"
-                        Background="#FFFFFF" Padding="10">
+                <Border Grid.Column="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                        Background="{DynamicResource SurfaceBrush}" Padding="10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -326,16 +356,16 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="本次会话的超预算区间（由逐帧 perf 推导）"
-                           Foreground="#777" VerticalAlignment="Center"/>
+                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <TextBlock Text="过滤：" Foreground="#777" VerticalAlignment="Center"/>
+                    <TextBlock Text="过滤：" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                     <ComboBox Width="86" ItemsSource="{Binding EventFilterOptions}"
                               SelectedItem="{Binding EventFilter, Mode=TwoWay}"/>
                 </StackPanel>
             </Grid>
 
             <TextBlock Grid.Row="1" Text="进行中" FontWeight="SemiBold"
-                       Foreground="#666" Margin="0,0,0,4"/>
+                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
             <Grid Grid.Row="2" Height="120">
                 <DataGrid ItemsSource="{Binding FilteredActiveEvents}" AutoGenerateColumns="False"
                           IsReadOnly="True" HeadersVisibility="Column"
@@ -348,7 +378,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 <TextBlock Text="当前没有进行中的超预算"
-                           Foreground="#999" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource TextFaintBrush}" HorizontalAlignment="Center"
                            VerticalAlignment="Center">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -364,7 +394,7 @@
             </Grid>
 
             <TextBlock Grid.Row="3" Text="已完成" FontWeight="SemiBold"
-                       Foreground="#666" Margin="0,10,0,4"/>
+                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,4"/>
             <Grid Grid.Row="4">
                 <DataGrid ItemsSource="{Binding FilteredEvents}" AutoGenerateColumns="False"
                           IsReadOnly="True" HeadersVisibility="Column"
@@ -377,7 +407,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 <TextBlock Text="暂无已完成的超预算区间"
-                           Foreground="#999" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource TextFaintBrush}" HorizontalAlignment="Center"
                            VerticalAlignment="Center">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -398,8 +428,8 @@
     <Border HorizontalAlignment="Right" VerticalAlignment="Top"
             Panel.ZIndex="10" IsHitTestVisible="False"
             Margin="0,10,20,0" Padding="10,6"
-            BorderBrush="#DDD" BorderThickness="1" Background="#FAFAFA">
-        <TextBlock Foreground="#555">
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Background="{DynamicResource SurfaceAltBrush}">
+        <TextBlock Foreground="{DynamicResource TextSecondaryBrush}">
             <Run Text="整个进程的GPU占用：" />
             <Run Text="{Binding GpuText, Mode=OneWay}" FontWeight="SemiBold" />
         </TextBlock>
@@ -409,3 +439,4 @@
     </Border>
     </Grid>
 </UserControl>
+

@@ -17,17 +17,17 @@ public sealed class LightingChart : FrameworkElement
     private const double YMax = 2.0;
     private const double LabelFontSize = 10.0;
 
-    private static readonly Brush LabelBrush = MakeBrush(Color.FromRgb(0x55, 0x55, 0x55));
-    private static readonly Pen GridPen = MakePen(Color.FromRgb(0xEE, 0xEE, 0xEE), 1);
-    private static readonly Pen AxisPen = MakePen(Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
-    private static readonly Pen BudgetPen = MakeDashedPen(Color.FromRgb(0xC6, 0x28, 0x28), 1);
-    private static readonly Pen HoverPen = MakeDashedPen(Color.FromRgb(0x88, 0x88, 0x88), 1);
+    private static Brush LabelBrush => ThemeManager.Brush("TextSecondaryBrush", Color.FromRgb(0x55, 0x55, 0x55));
+    private static Pen GridPen => ThemeManager.Pen("GridMinorBrush", Color.FromRgb(0xEE, 0xEE, 0xEE), 1);
+    private static Pen AxisPen => ThemeManager.Pen("AxisBrush", Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
+    private static Pen BudgetPen => MakeDashedPen(Color.FromRgb(0xC6, 0x28, 0x28), 1);
+    private static Pen HoverPen => MakeDashedPen(Color.FromRgb(0x88, 0x88, 0x88), 1);
     private static readonly Typeface Face = new("Segoe UI");
-    private static readonly Brush LightBrush = MakeBrush(Color.FromRgb(0x2E, 0x6D, 0xB4));
-    private static readonly Brush CommitBrush = MakeBrush(Color.FromRgb(0xE0, 0x7A, 0x1F));
-    private static readonly Brush FillBrush = MakeBrush(Color.FromRgb(0x7B, 0x3F, 0xA8));
-    private static readonly Brush TooltipBg = MakeBrush(Color.FromArgb(245, 255, 255, 255));
-    private static readonly Pen TooltipPen = MakePen(Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
+    private static Brush LightBrush => ThemeManager.Brush("LightSeriesBrush", Color.FromRgb(0x2E, 0x6D, 0xB4));
+    private static Brush CommitBrush => ThemeManager.Brush("CommitSeriesBrush", Color.FromRgb(0xE0, 0x7A, 0x1F));
+    private static Brush FillBrush => ThemeManager.Brush("FillSeriesBrush", Color.FromRgb(0x7B, 0x3F, 0xA8));
+    private static Brush TooltipBg => ThemeManager.Brush("TooltipBackgroundBrush", Color.FromArgb(245, 255, 255, 255));
+    private static Pen TooltipPen => ThemeManager.Pen("TooltipBorderBrush", Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
 
     private LightChartFrame _frame = LightChartFrame.Empty();
     private Func<long, PerfSample?>? _nearest;
@@ -40,6 +40,7 @@ public sealed class LightingChart : FrameworkElement
         SnapsToDevicePixels = true;
         ClipToBounds = true;
         MinHeight = 180;
+        ThemeManager.ThemeChanged += (_, _) => InvalidateVisual();
     }
 
     public LightChartFrame Frame
@@ -86,7 +87,8 @@ public sealed class LightingChart : FrameworkElement
             return;
         }
 
-        dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, w, h));
+        dc.DrawRectangle(ThemeManager.Brush("SurfaceBrush", Colors.White), null,
+                         new Rect(0, 0, w, h));
         DrawGrid(dc, plot, dip);
         if (!_frame.HasData)
         {

@@ -34,16 +34,16 @@ public sealed class PerformanceChart : FrameworkElement
     private static readonly double[] LogTicks =
         { 0.01, 0.1, 1, 10, 100, 1000 };
 
-    // 画笔和画刷在静态构造时冻结：WPF 可跨线程复用，也避免每帧重新分配。
-    private static readonly Brush LabelBrush = MakeBrush(Color.FromRgb(0x44, 0x44, 0x44));
-    private static readonly Pen MinorGridPen = MakePen(Color.FromRgb(0xEE, 0xEE, 0xEE), 1);
-    private static readonly Pen MajorGridPen = MakePen(Color.FromRgb(0xDD, 0xDD, 0xDD), 1);
-    private static readonly Pen AxisPen = MakePen(Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
-    private static readonly Pen CurvePen = MakePen(Color.FromRgb(0x3A, 0x7D, 0xB8), 1);
-    private static readonly Pen HoverPen = MakeDashedPen(Color.FromRgb(0x88, 0x88, 0x88), 1);
-    private static readonly Pen TooltipBorderPen = MakePen(Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
-    private static readonly Brush TooltipBackground =
-        MakeBrush(Color.FromArgb(245, 255, 255, 255));
+    // 颜色在每次绘制时从主题资源取；主题切换由 ThemeManager 触发重绘。
+    private static Brush LabelBrush => ThemeManager.Brush("TextPrimaryBrush", Color.FromRgb(0x44, 0x44, 0x44));
+    private static Pen MinorGridPen => ThemeManager.Pen("GridMinorBrush", Color.FromRgb(0xEE, 0xEE, 0xEE), 1);
+    private static Pen MajorGridPen => ThemeManager.Pen("GridMajorBrush", Color.FromRgb(0xDD, 0xDD, 0xDD), 1);
+    private static Pen AxisPen => ThemeManager.Pen("AxisBrush", Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
+    private static Pen CurvePen => ThemeManager.Pen("CurveBrush", Color.FromRgb(0x3A, 0x7D, 0xB8), 1);
+    private static Pen HoverPen => MakeDashedPen(Color.FromRgb(0x88, 0x88, 0x88), 1);
+    private static Pen TooltipBorderPen => ThemeManager.Pen("TooltipBorderBrush", Color.FromRgb(0xBB, 0xBB, 0xBB), 1);
+    private static Brush TooltipBackground =>
+        ThemeManager.Brush("TooltipBackgroundBrush", Color.FromArgb(245, 255, 255, 255));
     private static readonly Typeface LabelTypeface = new("Segoe UI");
 
     // 先给一个空帧，保证首帧 OnRender 不会因为 null 走特殊分支。
@@ -62,6 +62,7 @@ public sealed class PerformanceChart : FrameworkElement
         SnapsToDevicePixels = true;
         ClipToBounds = true;
         MinHeight = 300;
+        ThemeManager.ThemeChanged += (_, _) => InvalidateVisual();
     }
 
     /// <summary>
@@ -146,7 +147,8 @@ public sealed class PerformanceChart : FrameworkElement
         }
 
         // 先铺白底，再按“网格 → 坐标轴 → 曲线”的顺序画；曲线最后，保证压住网格。
-        dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, width, height));
+        dc.DrawRectangle(ThemeManager.Brush("SurfaceBrush", Colors.White), null,
+                         new Rect(0, 0, width, height));
         DrawYAxis(dc, plot, pixelsPerDip);
         DrawXAxis(dc, plot, pixelsPerDip);
         DrawCurve(dc, plot);
