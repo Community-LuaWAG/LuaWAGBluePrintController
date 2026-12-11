@@ -46,11 +46,18 @@ public sealed class LiveTail
     /// <summary>文件是否还没追平（首次打开时可能要走几次）。</summary>
     public bool HasBacklog { get; private set; }
 
+    /// <summary>
+    /// 上一次 <see cref="Pump"/> 是否因为文件缺失 / 变短而重置。
+    /// 用于发现 perf_log 轮转，而不是每轮都扫目录。
+    /// </summary>
+    public bool WasReset { get; private set; }
+
     /// <summary>把"半行缓冲"和偏移一起丢弃（重新从文件头开始）。</summary>
     public void Reset()
     {
         _offset = 0;
         _partialLength = 0;
+        WasReset = true;
     }
 
     /// <summary>
@@ -59,6 +66,7 @@ public sealed class LiveTail
     /// </summary>
     public int Pump(Action<string> onLine)
     {
+        WasReset = false;
         if (!File.Exists(_path))
         {
             Reset();

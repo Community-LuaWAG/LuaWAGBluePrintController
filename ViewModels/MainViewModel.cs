@@ -47,6 +47,7 @@ internal sealed class MainViewModel : ObservableObject
     private bool _sawExpectedSession;
     private bool _isDegraded;
     private string _degradedNote = string.Empty;
+    private bool _archiveNoticeShown;
     private DateTime _nextFallbackScanUtc = DateTime.MinValue;
 
     public MainViewModel(AppSettings settings, Func<AppTheme, bool>? applyTheme = null)
@@ -142,6 +143,7 @@ internal sealed class MainViewModel : ObservableObject
         _isDegraded = false;
         _degradedNote = string.Empty;
         _nextFallbackScanUtc = DateTime.MinValue;
+        _archiveNoticeShown = false;
 
         ErrorTab.CrashNote = string.Empty;
         ErrorTab.Clear();
@@ -157,7 +159,22 @@ internal sealed class MainViewModel : ObservableObject
         VersionText = ReadVersionText(enginePath);
 
         Poll();
+        NoticePerfArchive();
         NotifyAll();
+    }
+
+    /// <summary>
+    /// 只检查固定归档名，不扫目录；每个附接周期最多提示一次。
+    /// 不读归档、不合并、不删除，性能曲线仍只读当前 perf_log.jsonl。
+    /// </summary>
+    private void NoticePerfArchive()
+    {
+        if (_archiveNoticeShown) return;
+        string archive = Path.Combine(_debugDirectory, "perf_log.previous.jsonl");
+        if (!File.Exists(archive)) return;
+
+        _archiveNoticeShown = true;
+        SetStatus("发现归档性能日志 perf_log.previous.jsonl；当前曲线只显示当前 perf_log.jsonl。");
     }
 
     /// <summary>读一次新数据并刷新所有显示文本。</summary>
@@ -206,6 +223,11 @@ internal sealed class MainViewModel : ObservableObject
             PerformanceTab.Append(sample);
             LightingTab.Append(sample);
         });
+
+        if (_perfTail.WasReset)
+        {
+            NoticePerfArchive();
+        }
 
         _poolTail!.Pump(line =>
         {
