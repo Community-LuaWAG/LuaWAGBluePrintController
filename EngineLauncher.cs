@@ -41,6 +41,38 @@ internal static class EngineLauncher
     }
 
     /// <summary>
+    /// 关闭本控制台启动的进程：先请求主窗口关闭，超时才强制结束。
+    /// 成功返回 null，失败返回给状态栏显示的原因。
+    /// </summary>
+    internal static string? Close(Process process, TimeSpan grace)
+    {
+        try
+        {
+            if (process.HasExited) return null;
+
+            if (process.CloseMainWindow())
+            {
+                if (process.WaitForExit((int)grace.TotalMilliseconds))
+                {
+                    return null;
+                }
+            }
+
+            if (process.HasExited) return null;
+            process.Kill();
+            if (!process.WaitForExit(3000))
+            {
+                return "已请求结束进程，但进程仍在运行。";
+            }
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    /// <summary>
     /// 同路径引擎是否已经在运行。无法读取 MainModule 时保守地按进程名判断，
     /// 宁可拒绝重复启动，也不让两个实例写同一个 debug/。
     /// </summary>

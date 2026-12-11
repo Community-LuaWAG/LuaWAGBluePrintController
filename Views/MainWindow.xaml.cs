@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -33,6 +34,8 @@ public partial class MainWindow : Window
     private DispatcherTimer? _debugWaitTimer;
     private DateTime _launchStartedUtc;
     private DateTime _debugWaitDeadline;
+    private CloseEngineWindow? _closeEngineWindow;
+    private bool _engineClosing;
 
     public MainWindow()
     {
@@ -177,6 +180,12 @@ public partial class MainWindow : Window
 
     private void OnStartEngine(object sender, RoutedEventArgs e)
     {
+        if (_engineProcess != null && !_engineProcess.HasExited)
+        {
+            ShowCloseEngineConfirmation();
+            return;
+        }
+
         var enginePath = _settings.EnginePath;
         if (string.IsNullOrWhiteSpace(enginePath) || !File.Exists(enginePath))
         {
@@ -195,6 +204,7 @@ public partial class MainWindow : Window
         try
         {
             _launchStartedUtc = DateTime.UtcNow;
+            _engineClosing = false;
             _engineProcess = EngineLauncher.Start(enginePath, AppContext.BaseDirectory);
             _engineProcess.Exited += OnEngineExited;
 
@@ -207,6 +217,66 @@ public partial class MainWindow : Window
         {
             _engineProcess = null;
             _vm.SetStatus("启动引擎失败：" + ex.Message);
+            RefreshLaunchState();
+        }
+    }
+
+    private void ShowCloseEngineConfirmation()
+    {
+        if (_engineProcess == null || _engineProcess.HasExited)
+        {
+            RefreshLaunchState();
+            return;
+        }
+
+        if (_closeEngineWindow != null)
+        {
+            _closeEngineWindow.Activate();
+            return;
+        }
+
+        var window = new CloseEngineWindow(_settings.EnginePath)
+        {
+            Owner = this,
+        };
+        window.Confirmed += (_, _) => CloseOwnedEngine();
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_closeEngineWindow, window))
+            {
+                _closeEngineWindow = null;
+            }
+        };
+        _closeEngineWindow = window;
+        window.Show();
+    }
+
+    private async void CloseOwnedEngine()
+    {
+        Process? process = _engineProcess;
+        if (process == null || process.HasExited)
+        {
+            RefreshLaunchState();
+            return;
+        }
+
+        _engineClosing = true;
+        RefreshLaunchState();
+        string? error;
+        try
+        {
+            error = await Task.Run(() =>
+                EngineLauncher.Close(process, TimeSpan.FromSeconds(3)));
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+
+        if (error != null)
+        {
+            _engineClosing = false;
+            _vm.SetStatus("关闭引擎失败：" + error);
             RefreshLaunchState();
         }
     }
@@ -275,6 +345,9 @@ public partial class MainWindow : Window
                 // 进程已退出时 Dispose 失败不影响状态。
             }
             _engineProcess = null;
+            _engineClosing = false;
+            _closeEngineWindow?.Close();
+            _closeEngineWindow = null;
             _vm.SetStatus("引擎已退出。");
             RefreshLaunchState();
         }));
@@ -287,7 +360,16 @@ public partial class MainWindow : Window
         bool ownRunning = _engineProcess != null && !_engineProcess.HasExited;
         bool externalRunning = exists && !ownRunning && EngineLauncher.IsRunning(path);
 
-        StartEngineButton.IsEnabled = exists && !ownRunning && !externalRunning;
+        if (ownRunning)
+        {
+            StartEngineButton.Content = _engineClosing ? "正在关闭…" : "关闭引擎";
+            StartEngineButton.IsEnabled = !_engineClosing;
+            StartEngineButton.ToolTip = "关闭由本控制台启动的引擎；会先请求正常退出。";
+            return;
+        }
+
+        StartEngineButton.Content = "启动引擎";
+        StartEngineButton.IsEnabled = exists && !externalRunning;
         StartEngineButton.ToolTip = externalRunning
             ? "检测到同路径引擎已在运行；请先关闭它。"
             : "以调试模式启动：\n--diagnostics\n--control=<控制台目录>\n--no-focus-pause";
