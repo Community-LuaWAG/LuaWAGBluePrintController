@@ -12,6 +12,8 @@ public class PerfArchiveTests
             "bpc-archive-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, "debug"));
         File.WriteAllText(Path.Combine(root, "debug", "perf_log.previous.jsonl"), "{}\n");
+        File.WriteAllText(Path.Combine(root, "debug", "pool_log.previous.jsonl"), "{}\n");
+        File.WriteAllText(Path.Combine(root, "debug", "errors.previous.jsonl"), "{}\n");
         try
         {
             var vm = new ViewModels.MainViewModel(new AppSettings());

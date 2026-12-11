@@ -159,22 +159,33 @@ internal sealed class MainViewModel : ObservableObject
         VersionText = ReadVersionText(enginePath);
 
         Poll();
-        NoticePerfArchive();
+        NoticeArchives();
         NotifyAll();
     }
 
     /// <summary>
     /// 只检查固定归档名，不扫目录；每个附接周期最多提示一次。
-    /// 不读归档、不合并、不删除，性能曲线仍只读当前 perf_log.jsonl。
+    /// 不读归档、不合并、不删除，各页面仍只读当前文件。
     /// </summary>
-    private void NoticePerfArchive()
+    private void NoticeArchives()
     {
         if (_archiveNoticeShown) return;
-        string archive = Path.Combine(_debugDirectory, "perf_log.previous.jsonl");
-        if (!File.Exists(archive)) return;
+
+        string[] archives =
+        {
+            Path.Combine(_debugDirectory, "perf_log.previous.jsonl"),
+            Path.Combine(_debugDirectory, "pool_log.previous.jsonl"),
+            Path.Combine(_debugDirectory, "errors.previous.jsonl"),
+        };
+        int found = 0;
+        foreach (string archive in archives)
+        {
+            if (File.Exists(archive)) found++;
+        }
+        if (found == 0) return;
 
         _archiveNoticeShown = true;
-        SetStatus("发现归档性能日志 perf_log.previous.jsonl；当前曲线只显示当前 perf_log.jsonl。");
+        SetStatus($"发现 {found} 个归档诊断日志；各页面只显示当前文件，不合并归档。");
     }
 
     /// <summary>读一次新数据并刷新所有显示文本。</summary>
@@ -224,11 +235,6 @@ internal sealed class MainViewModel : ObservableObject
             LightingTab.Append(sample);
         });
 
-        if (_perfTail.WasReset)
-        {
-            NoticePerfArchive();
-        }
-
         _poolTail!.Pump(line =>
         {
             if (!RowParser.TryPool(line, out PoolSample sample))
@@ -258,6 +264,11 @@ internal sealed class MainViewModel : ObservableObject
             _sawExpectedSession = true;
             ErrorTab.Accept(row);
         });
+
+        if (_perfTail.WasReset || _poolTail.WasReset || _errorTail.WasReset)
+        {
+            NoticeArchives();
+        }
 
         // session.json 存在，但三条 jsonl 里一条匹配都没有：
         // 等首读追平后再降级，避免把“还没读完”误判成“没有匹配”。
