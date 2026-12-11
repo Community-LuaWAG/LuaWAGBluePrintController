@@ -1,11 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- =====================================================================
-       蓝图控制台（原型机）
+       蓝图控制台
 
        【一个程序、一份产物】《蓝图控制台设计文档 V3》§3.3：
-         "临时壳"指 **Views/ 这段代码会被重写**，不是"要另做一个 exe"。
-         ⇒ 只有一个项目；分层靠**文件夹**，判据是：
+         只有一个项目；分层靠**文件夹**，判据是：
              Protocol/ 与 Cli/ 里不得出现 `using System.Windows.*`
 
        【为什么没有 App.xaml】
@@ -29,8 +28,9 @@
     <RootNamespace>LuaWAGBluePrintController</RootNamespace>
     <AssemblyName>LuaWAGBluePrintController</AssemblyName>
 
-    <!-- 版本号唯一来源在引擎侧（CMake）；控制台自己的版本只用于回显。 -->
-    <Version>0.1.0</Version>
+    <!-- 控制台自己的版本号；引擎版本从 exe / session 读取，二者不混用。 -->
+    <Version>0.1.1</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>LuaWAG BluePrint Controller</Product>
 
     <!-- Windows 资源管理器 / 任务栏 / exe 图标。 -->

@@ -13,3 +13,7 @@ settings.json
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Local publish staging
+/build/
+

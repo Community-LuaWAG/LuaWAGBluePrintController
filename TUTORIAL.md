@@ -20,15 +20,27 @@ dotnet publish .\LuaWAGBluePrintController.csproj -c Release `
 
 产物在 `bin\Release\net8.0-windows\win-x64\publish\`。开发采用 VS Code + CLI，编译不需要 Visual Studio。
 
-引擎至少需要 `--diagnostics` 才会在自身 `debug/` 下生成 `session.json`、`perf_log.jsonl`、`pool_log.jsonl`、`errors.jsonl`。需要热重载或结点跳转时再加 `--control=<控制台 exe 所在目录>`；联调时通常也加 `--no-focus-pause`，避免控制台抢焦点导致引擎暂停：
+打开控制台，点右上角“选引擎 exe…”，选择 `LuaWAG.exe`，然后点“启动引擎”。控制台会以调试模式启动引擎并自动注入：
+
+```text
+--diagnostics
+--control=<控制台 exe 所在目录>
+--no-focus-pause
+```
+
+`--control` 指向**控制台目录**，不是引擎 `debug/`。控制台向该目录追加 `command.txt`；`reload_status.json` 和 `state.json` 仍在引擎 `debug/`。
+
+启动后控制台自动读取同级 `debug/`。顶部显示工程、引擎版本、pid、启动时间和运行状态；显示“已终止”表示引擎已退出，实时指标会变为“—”，历史错误仍可查看。顶部“窗口置顶”复选框只控制当前窗口是否置顶，不写入设置。
+
+引擎运行中，同一个按钮显示“关闭引擎”。点击后会弹出非模态确认窗口；确认后先请求正常关闭，超时才结束进程。只允许关闭由本控制台启动的引擎；外部启动的引擎只连接，不提供关闭动作。关闭控制台本身不会终止引擎。
+
+如果不想从控制台启动，也可以手动执行等价命令：
 
 ```powershell
 LuaWAG.exe --diagnostics --control="C:\Tools\LuaWAGBluePrintController" --no-focus-pause
 ```
 
-`--control` 指向**控制台目录**，不是引擎 `debug/`。控制台向该目录追加 `command.txt`；`reload_status.json` 和 `state.json` 仍在引擎 `debug/`。
-
-打开控制台，点右上角“选引擎 exe…”，选择 `LuaWAG.exe`。控制台自动读取同级 `debug/`。顶部显示工程、引擎版本、pid、启动时间和运行状态；显示“已终止”表示引擎已退出，实时指标会变为“—”，历史错误仍可查看。顶部“窗口置顶”复选框只控制当前窗口是否置顶，不写入设置。
+控制台检测到 `*.previous.jsonl` 归档日志时会提示一次；归档不会被读取或合并。
 
 ## 2. 页面用法
 

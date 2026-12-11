@@ -20,8 +20,10 @@
 
 ## 功能
 
-| 页面 | 作用 |
+| 功能 | 作用 |
 |---|---|
+| 启动引擎 | 从控制台以调试参数启动 `LuaWAG.exe`，自动连接 `debug/` |
+| 关闭引擎 | 只关闭本控制台启动的进程；先弹非模态确认窗口 |
 | 错误 | 错误、L2–L4、terminate 遗言、调用栈和详情 |
 | 校验 | 对 `debug` 目录执行整文件离线校验 |
 | 容器 | 池占槽、容量、预警和满池状态 |
@@ -71,7 +73,17 @@ bin\Release\net8.0-windows\win-x64\publish\
 
 自包含包内含 .NET 运行时，**只需构建时安装 SDK**；最终用户运行不需要安装 .NET SDK。
 
-引擎诊断需要 `--diagnostics`；热重载与结点跳转还需要 `--control=<控制台目录>`。完整步骤见 [TUTORIAL.md](TUTORIAL.md)。
+选好引擎 exe 后，点“启动引擎”即可。控制台会注入：
+
+```text
+--diagnostics
+--control=<控制台 exe 所在目录>
+--no-focus-pause
+```
+
+不需要再手动写命令行。引擎运行中，同一个按钮显示“关闭引擎”；关闭前会弹出非模态确认窗口，只关闭本控制台启动的进程。
+
+手动以这些参数启动引擎仍然可用，完整步骤见 [TUTORIAL.md](TUTORIAL.md)。
 
 ---
 
@@ -86,6 +98,7 @@ bin\Release\net8.0-windows\win-x64\publish\
 | `state.json` | 引擎 `debug/` | 引擎 → 控制台 |
 | `reload_status.json` | 引擎 `debug/` | 引擎 → 控制台 |
 | `command.txt` | 控制台目录 | 控制台 → 引擎 |
+| `*.previous.jsonl` | 引擎 `debug/` | 引擎归档日志；控制台只提示，不读取、不合并 |
 
 控制台不写引擎日志，也不改引擎 `debug/` 下的文件。
 
