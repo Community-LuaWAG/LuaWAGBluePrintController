@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,6 +29,10 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer;
     private readonly Dictionary<string, UserControl> _tabs = new();
     private bool _viewsReady;
+    private Process? _engineProcess;
+    private DispatcherTimer? _debugWaitTimer;
+    private DateTime _launchStartedUtc;
+    private DateTime _debugWaitDeadline;
 
     public MainWindow()
     {
@@ -81,6 +87,8 @@ public partial class MainWindow : Window
             EngineBox.Text = _settings.EnginePath;
             _vm.SetStatus("引擎位置已失效，请重新选择。");
         }
+
+        RefreshLaunchState();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -167,12 +175,131 @@ public partial class MainWindow : Window
         Attach(dialog.FileName);
     }
 
+    private void OnStartEngine(object sender, RoutedEventArgs e)
+    {
+        var enginePath = _settings.EnginePath;
+        if (string.IsNullOrWhiteSpace(enginePath) || !File.Exists(enginePath))
+        {
+            _vm.SetStatus("请先选择一个存在的引擎 exe。");
+            RefreshLaunchState();
+            return;
+        }
+
+        if (EngineLauncher.IsRunning(enginePath))
+        {
+            _vm.SetStatus("已有同路径引擎在运行；不会启动第二个。");
+            RefreshLaunchState();
+            return;
+        }
+
+        try
+        {
+            _launchStartedUtc = DateTime.UtcNow;
+            _engineProcess = EngineLauncher.Start(enginePath, AppContext.BaseDirectory);
+            _engineProcess.Exited += OnEngineExited;
+
+            Attach(enginePath);
+            _vm.SetStatus("引擎已启动（调试模式），等待 debug 写入…");
+            StartDebugWait();
+            RefreshLaunchState();
+        }
+        catch (Exception ex)
+        {
+            _engineProcess = null;
+            _vm.SetStatus("启动引擎失败：" + ex.Message);
+            RefreshLaunchState();
+        }
+    }
+
+    private void StartDebugWait()
+    {
+        _debugWaitTimer?.Stop();
+        _debugWaitDeadline = DateTime.UtcNow.AddSeconds(10);
+        _debugWaitTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(200),
+        };
+        _debugWaitTimer.Tick += (_, _) => CheckDebugReady();
+        _debugWaitTimer.Start();
+    }
+
+    private void CheckDebugReady()
+    {
+        if (_engineProcess == null || _engineProcess.HasExited)
+        {
+            _debugWaitTimer?.Stop();
+            _vm.SetStatus("引擎已退出。");
+            RefreshLaunchState();
+            return;
+        }
+
+        string? engineDir = Path.GetDirectoryName(_settings.EnginePath);
+        string sessionPath = Path.Combine(engineDir ?? string.Empty, "debug", "session.json");
+        try
+        {
+            if (File.Exists(sessionPath) &&
+                File.GetLastWriteTimeUtc(sessionPath) >= _launchStartedUtc.AddSeconds(-2))
+            {
+                _debugWaitTimer?.Stop();
+                _vm.SetStatus("引擎已连接，debug 数据已就绪。");
+                RefreshLaunchState();
+                return;
+            }
+        }
+        catch
+        {
+            // 文件尚不可读时继续等待。
+        }
+
+        if (DateTime.UtcNow >= _debugWaitDeadline)
+        {
+            _debugWaitTimer?.Stop();
+            _vm.SetStatus("引擎已启动，但未检测到 debug/session.json；请检查目录可写与 --diagnostics。");
+            RefreshLaunchState();
+        }
+    }
+
+    private void OnEngineExited(object? sender, EventArgs e)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_engineProcess == null) return;
+            if (sender is Process exited && !ReferenceEquals(exited, _engineProcess)) return;
+            _debugWaitTimer?.Stop();
+            try
+            {
+                _engineProcess.Dispose();
+            }
+            catch
+            {
+                // 进程已退出时 Dispose 失败不影响状态。
+            }
+            _engineProcess = null;
+            _vm.SetStatus("引擎已退出。");
+            RefreshLaunchState();
+        }));
+    }
+
+    private void RefreshLaunchState()
+    {
+        string path = _settings.EnginePath;
+        bool exists = !string.IsNullOrWhiteSpace(path) && File.Exists(path);
+        bool ownRunning = _engineProcess != null && !_engineProcess.HasExited;
+        bool externalRunning = exists && !ownRunning && EngineLauncher.IsRunning(path);
+
+        StartEngineButton.IsEnabled = exists && !ownRunning && !externalRunning;
+        StartEngineButton.ToolTip = externalRunning
+            ? "检测到同路径引擎已在运行；请先关闭它。"
+            : "以调试模式启动：\n--diagnostics\n--control=<控制台目录>\n--no-focus-pause";
+    }
+
     /// <summary>挂接一个引擎 exe：只从这里来（§3.2.1：不收目录）。</summary>
     private void Attach(string enginePath)
     {
         EngineBox.Text = enginePath;
         _vm.Attach(enginePath);
         _timer.Start();
+        RefreshLaunchState();
     }
 
     private void Poll()

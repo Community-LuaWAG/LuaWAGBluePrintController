@@ -299,6 +299,7 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="LuaWAG 蓝图控制台"
                                FontSize="16" FontWeight="Bold"
@@ -308,6 +309,15 @@
                              VerticalAlignment="Center"/>
                     <Button Grid.Column="2" Name="PickExeButton" Content="选引擎 exe…"
                             Margin="8,0,0,0" Padding="10,2" Click="OnPickExe"/>
+                    <Button Grid.Column="3" Name="StartEngineButton" Content="启动引擎"
+                            Margin="8,0,0,0" Padding="10,2" Click="OnStartEngine"
+                            IsEnabled="False">
+                        <Button.ToolTip>
+                            <TextBlock TextWrapping="Wrap" MaxWidth="360">
+                                以调试模式启动：&#x0a;--diagnostics&#x0a;--control=&lt;控制台目录&gt;&#x0a;--no-focus-pause
+                            </TextBlock>
+                        </Button.ToolTip>
+                    </Button>
                 </Grid>
                 <Grid Grid.Row="1" Margin="0,6,0,0">
                     <Grid.ColumnDefinitions>
